@@ -1,0 +1,42 @@
+using BuildingBlocks.Web.Extensions;
+using BuildingBlocks.Web.Middleware;
+using Identity.Application;
+using Identity.Infrastructure;
+using Identity.Infrastructure.Persistence;
+using Identity.WebApi.Endpoints;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+
+builder.Services.AddIdentityApplication();
+builder.Services.AddIdentityInfrastructure(builder.Configuration);
+builder.Services.AddProjectCarsJwtAuth(builder.Configuration);
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+    await db.Database.EnsureCreatedAsync();
+}
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "identity" }))
+    .AllowAnonymous();
+
+app.MapAuthEndpoints();
+app.MapUserEndpoints();
+
+app.Run();
