@@ -17,6 +17,7 @@ public static class OpenApiExtensions
             {
                 document.Info.Title = title;
                 document.Info.Version = "v1";
+                document.Servers = [new OpenApiServer { Url = "/" }];
 
                 document.Components ??= new OpenApiComponents();
                 document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();

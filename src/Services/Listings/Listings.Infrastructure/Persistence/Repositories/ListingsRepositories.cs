@@ -139,17 +139,24 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
     public Task<UserFavouriteCar?> GetAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default) =>
         dbContext.FavouriteCars.FirstOrDefaultAsync(f => f.UserId == userId && f.CarId == carId, cancellationToken);
 
-    public async Task<IReadOnlyList<Car>> GetUserFavouritesAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        await dbContext.FavouriteCars
+    public async Task<IReadOnlyList<Car>> GetUserFavouritesAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var favourites = await dbContext.FavouriteCars
             .AsNoTracking()
             .Where(f => f.UserId == userId && f.Car != null && f.Car.Status == CarStatus.Active)
+            .Include(f => f.Car!)
+                .ThenInclude(c => c.Images)
+            .Include(f => f.Car!)
+                .ThenInclude(c => c.Generation)
+            .Include(f => f.Car!)
+                .ThenInclude(c => c.City)
+            .Include(f => f.Car!)
+                .ThenInclude(c => c.Seller)
             .OrderByDescending(f => f.AddedAtUtc)
-            .Select(f => f.Car!)
-            .Include(c => c.Images)
-            .Include(c => c.Generation)
-            .Include(c => c.City)
-            .Include(c => c.Seller)
             .ToListAsync(cancellationToken);
+
+        return favourites.Select(f => f.Car!).ToList();
+    }
 
     public async Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default) =>
         await dbContext.FavouriteCars.AddAsync(favourite, cancellationToken);
