@@ -54,10 +54,19 @@ public sealed class JwtProvider(IOptions<JwtOptions> options) : IJwtProvider
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
+    public DateTime GetAccessTokenExpiryUtc() =>
+        DateTime.UtcNow.AddMinutes(_options.AccessTokenExpiresMinutes);
+
     public string GenerateRefreshToken()
     {
         var bytes = RandomNumberGenerator.GetBytes(64);
         return Convert.ToBase64String(bytes);
+    }
+
+    public string HashRefreshToken(string rawToken)
+    {
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
+        return Convert.ToHexString(hashBytes).ToLowerInvariant();
     }
 
     public DateTime GetRefreshTokenExpiryUtc() =>

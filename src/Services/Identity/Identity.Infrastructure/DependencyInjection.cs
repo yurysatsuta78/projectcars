@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtProvider, JwtProvider>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
+        services.AddHostedService<RefreshTokenCleanupService>();
 
         services.AddMassTransit(cfg =>
         {

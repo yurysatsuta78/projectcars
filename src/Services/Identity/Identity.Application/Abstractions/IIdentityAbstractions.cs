@@ -5,7 +5,9 @@ namespace Identity.Application.Abstractions;
 public interface IJwtProvider
 {
     string GenerateAccessToken(User user);
+    DateTime GetAccessTokenExpiryUtc();
     string GenerateRefreshToken();
+    string HashRefreshToken(string rawToken);
     DateTime GetRefreshTokenExpiryUtc();
 }
 

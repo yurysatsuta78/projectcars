@@ -21,6 +21,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
     await db.Database.EnsureCreatedAsync();
+
+    var hasher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IPasswordHasher>();
+    var publisher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IEventPublisher>();
+    await AdminSeeder.SeedAdminAsync(db, hasher, publisher, app.Configuration, app.Logger);
 }
 
 app.UseExceptionHandler();

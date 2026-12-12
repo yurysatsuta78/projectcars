@@ -30,7 +30,8 @@ public sealed class RefreshSessionCommandHandler(
         RefreshSessionCommand request,
         CancellationToken cancellationToken)
     {
-        var existingToken = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken);
+        var tokenHash = jwtProvider.HashRefreshToken(request.RefreshToken);
+        var existingToken = await refreshTokenRepository.GetByTokenAsync(tokenHash, cancellationToken);
         if (existingToken is null || !existingToken.IsActive)
         {
             return IdentityErrors.InvalidRefreshToken;
@@ -45,11 +46,13 @@ public sealed class RefreshSessionCommandHandler(
         existingToken.Revoke();
 
         var newAccessToken = jwtProvider.GenerateAccessToken(user);
+        var newAccessExpiry = jwtProvider.GetAccessTokenExpiryUtc();
         var newRefreshTokenValue = jwtProvider.GenerateRefreshToken();
+        var newRefreshTokenHash = jwtProvider.HashRefreshToken(newRefreshTokenValue);
         var newRefreshExpiry = jwtProvider.GetRefreshTokenExpiryUtc();
 
         await refreshTokenRepository.AddAsync(
-            RefreshToken.Create(user.Id, newRefreshTokenValue, newRefreshExpiry),
+            RefreshToken.Create(user.Id, newRefreshTokenHash, newRefreshExpiry),
             cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -61,7 +64,7 @@ public sealed class RefreshSessionCommandHandler(
             user.PhoneNumber,
             user.Roles.Select(r => r.Name).ToArray());
 
-        return new AuthResultDto(profile, newAccessToken, newRefreshTokenValue, newRefreshExpiry);
+        return new AuthResultDto(profile, newAccessToken, newAccessExpiry, newRefreshTokenValue, newRefreshExpiry);
     }
 }
 
@@ -69,6 +72,7 @@ public sealed record LogoutCommand(string? RefreshToken) : ICommand;
 
 public sealed class LogoutCommandHandler(
     IRefreshTokenRepository refreshTokenRepository,
+    IJwtProvider jwtProvider,
     IUnitOfWork unitOfWork)
     : ICommandHandler<LogoutCommand>
 {
@@ -76,7 +80,8 @@ public sealed class LogoutCommandHandler(
     {
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            var token = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken);
+            var tokenHash = jwtProvider.HashRefreshToken(request.RefreshToken);
+            var token = await refreshTokenRepository.GetByTokenAsync(tokenHash, cancellationToken);
             if (token is not null && token.IsActive)
             {
                 token.Revoke();

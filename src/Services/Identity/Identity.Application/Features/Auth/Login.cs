@@ -41,10 +41,12 @@ public sealed class LoginCommandHandler(
         }
 
         var accessToken = jwtProvider.GenerateAccessToken(user);
+        var accessExpiry = jwtProvider.GetAccessTokenExpiryUtc();
         var refreshTokenValue = jwtProvider.GenerateRefreshToken();
+        var refreshTokenHash = jwtProvider.HashRefreshToken(refreshTokenValue);
         var refreshExpiry = jwtProvider.GetRefreshTokenExpiryUtc();
 
-        var refreshToken = RefreshToken.Create(user.Id, refreshTokenValue, refreshExpiry);
+        var refreshToken = RefreshToken.Create(user.Id, refreshTokenHash, refreshExpiry);
         await refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -55,6 +57,6 @@ public sealed class LoginCommandHandler(
             user.PhoneNumber,
             user.Roles.Select(r => r.Name).ToArray());
 
-        return new AuthResultDto(profile, accessToken, refreshTokenValue, refreshExpiry);
+        return new AuthResultDto(profile, accessToken, accessExpiry, refreshTokenValue, refreshExpiry);
     }
 }

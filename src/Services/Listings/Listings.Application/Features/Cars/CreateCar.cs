@@ -74,6 +74,9 @@ public sealed class CreateCarCommandValidator : AbstractValidator<CreateCarComma
             .NotNull()
             .Must(i => i.Count is >= 1 and <= 10)
             .WithMessage("Provide between 1 and 10 images.");
+        RuleForEach(x => x.Images)
+            .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxImageSizeBytes))
+            .WithMessage("Each image must be JPEG, PNG, or WebP and up to 10 MB.");
     }
 }
 
@@ -108,8 +111,18 @@ public sealed class CreateCarCommandHandler(
         {
             foreach (var file in request.Images)
             {
-                var url = await fileStorage.UploadImageAsync(file, "cars", ImageFormat.Jpeg, 75, cancellationToken);
-                uploadedUrls.Add(url);
+                var uploadResult = await fileStorage.UploadImageAsync(file, "cars", ImageFormat.Jpeg, 75, cancellationToken);
+                if (uploadResult.IsFailure)
+                {
+                    foreach (var url in uploadedUrls)
+                    {
+                        await fileStorage.DeleteAsync(url, cancellationToken);
+                    }
+
+                    return uploadResult.Error;
+                }
+
+                uploadedUrls.Add(uploadResult.Value);
             }
 
             var car = Car.Create(

@@ -61,8 +61,8 @@ public static class CarsEndpoints
             (await sender.Send(new GetActiveCarsCountQuery(), ct)).ToHttpResult())
             .AllowAnonymous();
 
-        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
-            (await sender.Send(new GetCarByIdQuery(id), ct)).ToHttpResult())
+        group.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetCarByIdQuery(id, principal.GetUserId(), principal.IsAdmin()), ct)).ToHttpResult())
             .AllowAnonymous();
 
         group.MapPost("/search", async (CarSearchCriteria criteria, ISender sender, CancellationToken ct) =>

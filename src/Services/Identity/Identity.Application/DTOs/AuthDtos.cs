@@ -10,5 +10,6 @@ public sealed record UserProfileDto(
 public sealed record AuthResultDto(
     UserProfileDto User,
     string AccessToken,
+    DateTime AccessTokenExpiresAtUtc,
     string RefreshToken,
     DateTime RefreshTokenExpiresAtUtc);

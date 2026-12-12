@@ -44,8 +44,10 @@ public sealed class CreateBrandCommandValidator : AbstractValidator<CreateBrandC
     public CreateBrandCommandValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Image).NotNull();
-        RuleFor(x => x.Image.Length).GreaterThan(0).LessThanOrEqualTo(5 * 1024 * 1024).When(x => x.Image is not null);
+        RuleFor(x => x.Image)
+            .NotNull()
+            .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxLogoSizeBytes))
+            .WithMessage("Image must be JPEG, PNG, or WebP and up to 5 MB.");
     }
 }
 
@@ -66,7 +68,13 @@ public sealed class CreateBrandCommandHandler(
             return CatalogErrors.BrandAlreadyExists;
         }
 
-        var imageUrl = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+        var uploadResult = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+        if (uploadResult.IsFailure)
+        {
+            return uploadResult.Error;
+        }
+
+        var imageUrl = uploadResult.Value;
         try
         {
             var brand = Brand.Create(request.Name, imageUrl);
@@ -94,7 +102,10 @@ public sealed class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandC
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Image!.Length).GreaterThan(0).LessThanOrEqualTo(5 * 1024 * 1024).When(x => x.Image is not null);
+        RuleFor(x => x.Image)
+            .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxLogoSizeBytes))
+            .When(x => x.Image is not null)
+            .WithMessage("Image must be JPEG, PNG, or WebP and up to 5 MB.");
     }
 }
 
@@ -126,7 +137,12 @@ public sealed class UpdateBrandCommandHandler(
 
         if (request.Image is not null)
         {
-            newImageUrl = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+            var uploadResult = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+            if (uploadResult.IsFailure)
+            {
+                return uploadResult.Error;
+            }
+            newImageUrl = uploadResult.Value;
         }
 
         try

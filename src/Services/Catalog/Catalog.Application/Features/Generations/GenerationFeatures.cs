@@ -58,8 +58,10 @@ public sealed class CreateGenerationCommandValidator : AbstractValidator<CreateG
         RuleFor(x => x.StartYear).InclusiveBetween(1900, 2100);
         RuleFor(x => x.EndYear).GreaterThanOrEqualTo(x => x.StartYear).LessThanOrEqualTo(2100);
         RuleFor(x => x.ModelId).NotEmpty();
-        RuleFor(x => x.Image).NotNull();
-        RuleFor(x => x.Image.Length).GreaterThan(0).LessThanOrEqualTo(10 * 1024 * 1024).When(x => x.Image is not null);
+        RuleFor(x => x.Image)
+            .NotNull()
+            .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxImageSizeBytes))
+            .WithMessage("Image must be JPEG, PNG, or WebP and up to 10 MB.");
     }
 }
 
@@ -87,7 +89,13 @@ public sealed class CreateGenerationCommandHandler(
             return CatalogErrors.GenerationAlreadyExists;
         }
 
-        var imageUrl = await fileStorage.UploadImageAsync(request.Image, "generations", ImageFormat.Jpeg, 75, cancellationToken);
+        var uploadResult = await fileStorage.UploadImageAsync(request.Image, "generations", ImageFormat.Jpeg, 75, cancellationToken);
+        if (uploadResult.IsFailure)
+        {
+            return uploadResult.Error;
+        }
+
+        var imageUrl = uploadResult.Value;
         try
         {
             var generation = Generation.Create(
@@ -139,7 +147,10 @@ public sealed class UpdateGenerationCommandValidator : AbstractValidator<UpdateG
         RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
         RuleFor(x => x.StartYear).InclusiveBetween(1900, 2100);
         RuleFor(x => x.EndYear).GreaterThanOrEqualTo(x => x.StartYear).LessThanOrEqualTo(2100);
-        RuleFor(x => x.Image!.Length).GreaterThan(0).LessThanOrEqualTo(10 * 1024 * 1024).When(x => x.Image is not null);
+        RuleFor(x => x.Image)
+            .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxImageSizeBytes))
+            .When(x => x.Image is not null)
+            .WithMessage("Image must be JPEG, PNG, or WebP and up to 10 MB.");
     }
 }
 
@@ -170,7 +181,12 @@ public sealed class UpdateGenerationCommandHandler(
         string? newImageUrl = null;
         if (request.Image is not null)
         {
-            newImageUrl = await fileStorage.UploadImageAsync(request.Image, "generations", ImageFormat.Jpeg, 75, cancellationToken);
+            var uploadResult = await fileStorage.UploadImageAsync(request.Image, "generations", ImageFormat.Jpeg, 75, cancellationToken);
+            if (uploadResult.IsFailure)
+            {
+                return uploadResult.Error;
+            }
+            newImageUrl = uploadResult.Value;
         }
 
         try
