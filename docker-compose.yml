@@ -86,7 +86,7 @@ services:
     container_name: projectcars-identity-api
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=identity_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       JwtOptions__SecretKey: ${JWT_SECRET_KEY}
       JwtOptions__Issuer: ${JWT_ISSUER}
@@ -96,6 +96,10 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: ${RABBITMQ_USER}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      AdminSeed__PhoneNumber: ${ADMIN_SEED_PHONE:-}
+      AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-}
+      AdminSeed__Name: ${ADMIN_SEED_NAME:-System}
+      AdminSeed__Surname: ${ADMIN_SEED_SURNAME:-Admin}
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,7 +113,7 @@ services:
     container_name: projectcars-catalog-api
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__Redis: redis:6379
       JwtOptions__SecretKey: ${JWT_SECRET_KEY}
@@ -140,7 +144,7 @@ services:
     container_name: projectcars-listings-api
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=listings_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       JwtOptions__SecretKey: ${JWT_SECRET_KEY}
       JwtOptions__Issuer: ${JWT_ISSUER}
@@ -170,7 +174,7 @@ services:
     ports:
       - "5000:8080"
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS}
     depends_on:
       - identity-api

@@ -15,6 +15,8 @@ builder.Services.AddProjectCarsOpenApi("ProjectCars Listings API");
 builder.Services.AddListingsApplication();
 builder.Services.AddListingsInfrastructure(builder.Configuration);
 builder.Services.AddProjectCarsJwtAuth(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddCheck<ListingsDbHealthCheck>("postgres");
 
 var app = builder.Build();
 
@@ -24,6 +26,7 @@ using (var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -34,10 +37,19 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "listings" }))
-    .AllowAnonymous();
+app.MapProjectCarsHealthChecks("listings");
 
 app.MapCarsEndpoints();
 app.MapFavouritesEndpoints();
 
 app.Run();
+
+file sealed class ListingsDbHealthCheck(ListingsDbContext db) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
+{
+    public async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(
+        Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext context,
+        CancellationToken cancellationToken = default) =>
+        await db.Database.CanConnectAsync(cancellationToken)
+            ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("PostgreSQL is reachable.")
+            : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("PostgreSQL is unreachable.");
+}

@@ -50,6 +50,26 @@ builder.Services
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    const string headerName = "X-Correlation-Id";
+    var correlationId = context.Request.Headers[headerName].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(correlationId))
+    {
+        correlationId = Guid.NewGuid().ToString("N");
+        context.Request.Headers[headerName] = correlationId;
+    }
+
+    context.TraceIdentifier = correlationId;
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers[headerName] = correlationId;
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
+
 app.UseCors();
 app.UseRateLimiter();
 
