@@ -1,0 +1,233 @@
+using System.Security.Claims;
+using System.Text.Json;
+using BuildingBlocks.Web.Extensions;
+using Listings.Application.Features.Cars;
+using Listings.Domain.Enums;
+using Listings.Domain.Repositories;
+using Listings.Domain.ValueObjects;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Listings.WebApi.Endpoints;
+
+public sealed record CreateCarPayload(
+    decimal Price,
+    double EngineVolume,
+    string TransmissionType,
+    string BodyType,
+    string EngineType,
+    string DriveTrain,
+    int EnginePower,
+    int Mileage,
+    int ProdYear,
+    string Color,
+    string InteriorColor,
+    string InteriorMaterial,
+    string Description,
+    string CarState,
+    string RegistrationCountry,
+    CarOptions? Options,
+    Guid GenerationId,
+    Guid CityId);
+
+public sealed record UpdateCarRequest(
+    decimal Price,
+    double EngineVolume,
+    string TransmissionType,
+    string BodyType,
+    string EngineType,
+    string DriveTrain,
+    int EnginePower,
+    int Mileage,
+    int ProdYear,
+    string Color,
+    string InteriorColor,
+    string InteriorMaterial,
+    string Description,
+    string CarState,
+    string RegistrationCountry,
+    CarOptions? Options,
+    Guid CityId);
+
+public static class CarsEndpoints
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public static IEndpointRouteBuilder MapCarsEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/cars").WithTags("Cars");
+
+        group.MapGet("/count", async (ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetActiveCarsCountQuery(), ct)).ToHttpResult())
+            .AllowAnonymous();
+
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetCarByIdQuery(id), ct)).ToHttpResult())
+            .AllowAnonymous();
+
+        group.MapPost("/search", async (CarSearchCriteria criteria, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new SearchCarsQuery(criteria), ct)).ToHttpResult())
+            .AllowAnonymous();
+
+        group.MapGet("/my", async (ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(new GetMyCarsQuery(userId.Value), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPost("/", async (
+            [FromForm] string data,
+            IFormFileCollection images,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var payload = JsonSerializer.Deserialize<CreateCarPayload>(data, JsonOptions);
+            if (payload is null)
+            {
+                return Results.BadRequest(new { error = "Invalid JSON payload in 'data' form field." });
+            }
+
+            var uploads = images.Select(f => f.ToFileUpload()).ToArray();
+            var command = new CreateCarCommand(
+                payload.Price,
+                payload.EngineVolume,
+                payload.TransmissionType,
+                payload.BodyType,
+                payload.EngineType,
+                payload.DriveTrain,
+                payload.EnginePower,
+                payload.Mileage,
+                payload.ProdYear,
+                payload.Color,
+                payload.InteriorColor,
+                payload.InteriorMaterial,
+                payload.Description,
+                payload.CarState,
+                payload.RegistrationCountry,
+                payload.Options ?? new CarOptions(),
+                payload.GenerationId,
+                payload.CityId,
+                userId.Value,
+                uploads);
+
+            var result = await sender.Send(command, ct);
+            return result.ToCreatedHttpResult(c => $"/api/v1/cars/{c.Id}");
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy)
+        .DisableAntiforgery();
+
+        group.MapPut("/{id:guid}", async (
+            Guid id,
+            UpdateCarRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var command = new UpdateCarCommand(
+                id,
+                userId.Value,
+                principal.IsAdmin(),
+                request.Price,
+                request.EngineVolume,
+                request.TransmissionType,
+                request.BodyType,
+                request.EngineType,
+                request.DriveTrain,
+                request.EnginePower,
+                request.Mileage,
+                request.ProdYear,
+                request.Color,
+                request.InteriorColor,
+                request.InteriorMaterial,
+                request.Description,
+                request.CarState,
+                request.RegistrationCountry,
+                request.Options ?? new CarOptions(),
+                request.CityId);
+
+            return (await sender.Send(command, ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPatch("/{id:guid}/hide", async (Guid id, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(
+                new ChangeCarStatusCommand(id, userId.Value, principal.IsAdmin(), CarStatus.Hidden), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPatch("/{id:guid}/unhide", async (Guid id, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(
+                new ChangeCarStatusCommand(id, userId.Value, principal.IsAdmin(), CarStatus.Active), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPatch("/{id:guid}/sold", async (Guid id, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(
+                new ChangeCarStatusCommand(id, userId.Value, principal.IsAdmin(), CarStatus.Sold), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(new DeleteCarCommand(id, userId.Value, principal.IsAdmin()), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPost("/{id:guid}/images", async (
+            Guid id,
+            IFormFileCollection images,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var uploads = images.Select(f => f.ToFileUpload()).ToArray();
+            return (await sender.Send(new AddCarImagesCommand(id, userId.Value, principal.IsAdmin(), uploads), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy)
+        .DisableAntiforgery();
+
+        group.MapDelete("/{id:guid}/images/{imageId:guid}", async (
+            Guid id,
+            Guid imageId,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(new RemoveCarImageCommand(id, imageId, userId.Value, principal.IsAdmin()), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        return app;
+    }
+}

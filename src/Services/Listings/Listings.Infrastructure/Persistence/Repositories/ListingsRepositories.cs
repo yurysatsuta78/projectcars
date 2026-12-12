@@ -1,0 +1,167 @@
+using Listings.Domain.Entities;
+using Listings.Domain.Enums;
+using Listings.Domain.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+namespace Listings.Infrastructure.Persistence.Repositories;
+
+public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
+{
+    public Task<Car?> GetByIdAsync(Guid id, bool includeDetails = true, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Car> query = dbContext.Cars;
+        if (includeDetails)
+        {
+            query = query
+                .Include(c => c.Images)
+                .Include(c => c.Generation)
+                .Include(c => c.City)
+                .Include(c => c.Seller);
+        }
+
+        return query.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default) =>
+        await dbContext.Cars
+            .AsNoTracking()
+            .Where(c => c.SellerId == sellerId)
+            .Include(c => c.Images)
+            .Include(c => c.Generation)
+            .Include(c => c.City)
+            .Include(c => c.Seller)
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+    public Task<int> CountActiveAsync(CancellationToken cancellationToken = default) =>
+        dbContext.Cars.CountAsync(c => c.Status == CarStatus.Active, cancellationToken);
+
+    public async Task<(IReadOnlyList<Car> Items, int TotalCount)> SearchAsync(
+        CarSearchCriteria criteria,
+        CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Cars
+            .AsNoTracking()
+            .Where(c => c.Status == CarStatus.Active);
+
+        if (criteria.MinPrice.HasValue) query = query.Where(c => c.Price >= criteria.MinPrice.Value);
+        if (criteria.MaxPrice.HasValue) query = query.Where(c => c.Price <= criteria.MaxPrice.Value);
+        if (criteria.MinEngineVolume.HasValue) query = query.Where(c => c.EngineVolume >= criteria.MinEngineVolume.Value);
+        if (criteria.MaxEngineVolume.HasValue) query = query.Where(c => c.EngineVolume <= criteria.MaxEngineVolume.Value);
+        if (criteria.MinEnginePower.HasValue) query = query.Where(c => c.EnginePower >= criteria.MinEnginePower.Value);
+        if (criteria.MaxEnginePower.HasValue) query = query.Where(c => c.EnginePower <= criteria.MaxEnginePower.Value);
+        if (criteria.MinMileage.HasValue) query = query.Where(c => c.Mileage >= criteria.MinMileage.Value);
+        if (criteria.MaxMileage.HasValue) query = query.Where(c => c.Mileage <= criteria.MaxMileage.Value);
+        if (criteria.MinYear.HasValue) query = query.Where(c => c.ProdYear >= criteria.MinYear.Value);
+        if (criteria.MaxYear.HasValue) query = query.Where(c => c.ProdYear <= criteria.MaxYear.Value);
+
+        if (!string.IsNullOrWhiteSpace(criteria.TransmissionType)) query = query.Where(c => c.TransmissionType == criteria.TransmissionType);
+        if (!string.IsNullOrWhiteSpace(criteria.BodyType)) query = query.Where(c => c.BodyType == criteria.BodyType);
+        if (!string.IsNullOrWhiteSpace(criteria.EngineType)) query = query.Where(c => c.EngineType == criteria.EngineType);
+        if (!string.IsNullOrWhiteSpace(criteria.DriveTrain)) query = query.Where(c => c.DriveTrain == criteria.DriveTrain);
+        if (!string.IsNullOrWhiteSpace(criteria.Color)) query = query.Where(c => c.Color == criteria.Color);
+        if (!string.IsNullOrWhiteSpace(criteria.InteriorColor)) query = query.Where(c => c.InteriorColor == criteria.InteriorColor);
+        if (!string.IsNullOrWhiteSpace(criteria.InteriorMaterial)) query = query.Where(c => c.InteriorMaterial == criteria.InteriorMaterial);
+        if (!string.IsNullOrWhiteSpace(criteria.CarState)) query = query.Where(c => c.CarState == criteria.CarState);
+        if (!string.IsNullOrWhiteSpace(criteria.RegistrationCountry)) query = query.Where(c => c.RegistrationCountry == criteria.RegistrationCountry);
+        if (!string.IsNullOrWhiteSpace(criteria.SearchText))
+            query = query.Where(c => EF.Functions.ILike(c.Description, $"%{criteria.SearchText.Trim()}%"));
+
+        if (criteria.GenerationId.HasValue) query = query.Where(c => c.GenerationId == criteria.GenerationId.Value);
+        if (criteria.ModelId.HasValue) query = query.Where(c => c.Generation != null && c.Generation.ModelId == criteria.ModelId.Value);
+        if (criteria.BrandId.HasValue) query = query.Where(c => c.Generation != null && c.Generation.BrandId == criteria.BrandId.Value);
+        if (criteria.CityId.HasValue) query = query.Where(c => c.CityId == criteria.CityId.Value);
+        if (criteria.RegionId.HasValue) query = query.Where(c => c.City != null && c.City.RegionId == criteria.RegionId.Value);
+
+        if (criteria.TowBar == true) query = query.Where(c => c.Options.TowBar);
+        if (criteria.RoofRails == true) query = query.Where(c => c.Options.RoofRails);
+        if (criteria.SunRoof == true) query = query.Where(c => c.Options.SunRoof);
+        if (criteria.PanoramicRoof == true) query = query.Where(c => c.Options.PanoramicRoof);
+        if (criteria.RainSensor == true) query = query.Where(c => c.Options.RainSensor);
+        if (criteria.RearViewCamera == true) query = query.Where(c => c.Options.RearViewCamera);
+        if (criteria.ParkingSensors == true) query = query.Where(c => c.Options.ParkingSensors);
+        if (criteria.BlindSpotSensor == true) query = query.Where(c => c.Options.BlindSpotSensor);
+        if (criteria.HeatedSeats == true) query = query.Where(c => c.Options.HeatedSeats);
+        if (criteria.HeatedWindshield == true) query = query.Where(c => c.Options.HeatedWindshield);
+        if (criteria.HeatedMirrors == true) query = query.Where(c => c.Options.HeatedMirrors);
+        if (criteria.HeatedSteeringWheel == true) query = query.Where(c => c.Options.HeatedSteeringWheel);
+        if (criteria.AutonomousHeater == true) query = query.Where(c => c.Options.AutonomousHeater);
+        if (criteria.ClimateControl == true) query = query.Where(c => c.Options.ClimateControl);
+        if (criteria.AirConditioner == true) query = query.Where(c => c.Options.AirConditioner);
+        if (criteria.CruiseControl == true) query = query.Where(c => c.Options.CruiseControl);
+        if (criteria.SteeringWheelMultimedia == true) query = query.Where(c => c.Options.SteeringWheelMultimedia);
+        if (criteria.ElectricSeats == true) query = query.Where(c => c.Options.ElectricSeats);
+        if (criteria.FrontElectroWindows == true) query = query.Where(c => c.Options.FrontElectroWindows);
+        if (criteria.RearElectroWindows == true) query = query.Where(c => c.Options.RearElectroWindows);
+        if (criteria.AirBags == true) query = query.Where(c => c.Options.AirBags);
+        if (criteria.IsTradable == true) query = query.Where(c => c.Options.IsTradable);
+        if (criteria.IsRegistered == true) query = query.Where(c => c.Options.IsRegistered);
+        if (criteria.Abs == true) query = query.Where(c => c.Options.Abs);
+        if (criteria.Esp == true) query = query.Where(c => c.Options.Esp);
+        if (criteria.Asr == true) query = query.Where(c => c.Options.Asr);
+        if (criteria.Immobilizer == true) query = query.Where(c => c.Options.Immobilizer);
+        if (criteria.Signaling == true) query = query.Where(c => c.Options.Signaling);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        query = criteria.SortBy switch
+        {
+            CarSortBy.PriceAsc => query.OrderBy(c => c.Price).ThenByDescending(c => c.CreatedAtUtc),
+            CarSortBy.PriceDesc => query.OrderByDescending(c => c.Price).ThenByDescending(c => c.CreatedAtUtc),
+            CarSortBy.YearDesc => query.OrderByDescending(c => c.ProdYear).ThenByDescending(c => c.CreatedAtUtc),
+            CarSortBy.MileageAsc => query.OrderBy(c => c.Mileage).ThenByDescending(c => c.CreatedAtUtc),
+            _ => query.OrderByDescending(c => c.CreatedAtUtc)
+        };
+
+        var items = await query
+            .Include(c => c.Images)
+            .Include(c => c.Generation)
+            .Include(c => c.City)
+            .Include(c => c.Seller)
+            .Skip((criteria.Page - 1) * criteria.PageSize)
+            .Take(criteria.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public async Task AddAsync(Car car, CancellationToken cancellationToken = default) =>
+        await dbContext.Cars.AddAsync(car, cancellationToken);
+
+    public void Remove(Car car) => dbContext.Cars.Remove(car);
+}
+
+public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavouriteRepository
+{
+    public Task<bool> ExistsAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default) =>
+        dbContext.FavouriteCars.AnyAsync(f => f.UserId == userId && f.CarId == carId, cancellationToken);
+
+    public Task<UserFavouriteCar?> GetAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default) =>
+        dbContext.FavouriteCars.FirstOrDefaultAsync(f => f.UserId == userId && f.CarId == carId, cancellationToken);
+
+    public async Task<IReadOnlyList<Car>> GetUserFavouritesAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await dbContext.FavouriteCars
+            .AsNoTracking()
+            .Where(f => f.UserId == userId && f.Car != null && f.Car.Status == CarStatus.Active)
+            .OrderByDescending(f => f.AddedAtUtc)
+            .Select(f => f.Car!)
+            .Include(c => c.Images)
+            .Include(c => c.Generation)
+            .Include(c => c.City)
+            .Include(c => c.Seller)
+            .ToListAsync(cancellationToken);
+
+    public async Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default) =>
+        await dbContext.FavouriteCars.AddAsync(favourite, cancellationToken);
+
+    public void Remove(UserFavouriteCar favourite) => dbContext.FavouriteCars.Remove(favourite);
+}
+
+public sealed class ReferenceReplicaRepository(ListingsDbContext dbContext) : IReferenceReplicaRepository
+{
+    public Task<GenerationReplica?> GetGenerationAsync(Guid generationId, CancellationToken cancellationToken = default) =>
+        dbContext.Generations.AsNoTracking().FirstOrDefaultAsync(g => g.Id == generationId, cancellationToken);
+
+    public Task<CityReplica?> GetCityAsync(Guid cityId, CancellationToken cancellationToken = default) =>
+        dbContext.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cityId, cancellationToken);
+}
