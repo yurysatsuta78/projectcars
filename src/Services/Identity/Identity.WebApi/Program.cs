@@ -4,6 +4,7 @@ using Identity.Application;
 using Identity.Infrastructure;
 using Identity.Infrastructure.Persistence;
 using Identity.WebApi.Endpoints;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +21,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 
     var hasher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IPasswordHasher>();
     var publisher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IEventPublisher>();

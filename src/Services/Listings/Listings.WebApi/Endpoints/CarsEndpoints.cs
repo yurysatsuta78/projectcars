@@ -88,10 +88,25 @@ public static class CarsEndpoints
             var userId = principal.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
-            var payload = JsonSerializer.Deserialize<CreateCarPayload>(data, JsonOptions);
+            CreateCarPayload? payload;
+            try
+            {
+                payload = JsonSerializer.Deserialize<CreateCarPayload>(data, JsonOptions);
+            }
+            catch (JsonException ex)
+            {
+                return Results.Problem(
+                    title: "Invalid JSON",
+                    detail: $"Invalid JSON in 'data' form field: {ex.Message}",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
             if (payload is null)
             {
-                return Results.BadRequest(new { error = "Invalid JSON payload in 'data' form field." });
+                return Results.Problem(
+                    title: "Invalid JSON",
+                    detail: "Payload in 'data' form field cannot be null.",
+                    statusCode: StatusCodes.Status400BadRequest);
             }
 
             var uploads = images.Select(f => f.ToFileUpload()).ToArray();
@@ -230,6 +245,27 @@ public static class CarsEndpoints
             return (await sender.Send(new RemoveCarImageCommand(id, imageId, userId.Value, principal.IsAdmin()), ct)).ToHttpResult();
         })
         .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPatch("/{id:guid}/images/{imageId:guid}/main", async (
+            Guid id,
+            Guid imageId,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(new SetMainCarImageCommand(id, imageId, userId.Value, principal.IsAdmin()), ct)).ToHttpResult();
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        var adminGroup = app.MapGroup("/api/v1/admin/cars")
+            .WithTags("Admin Moderation")
+            .RequireAuthorization(JwtAuthExtensions.RequireAdminPolicy);
+
+        adminGroup.MapGet("/", async (CarStatus? status, int? page, int? pageSize, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetAllCarsAdminQuery(status, page ?? 1, pageSize ?? 20), ct)).ToHttpResult());
 
         return app;
     }
