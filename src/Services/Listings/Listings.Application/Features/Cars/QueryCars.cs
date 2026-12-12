@@ -2,12 +2,13 @@ using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Application.Pagination;
 using BuildingBlocks.Domain;
 using Listings.Application.DTOs;
+using Listings.Domain.Enums;
 using Listings.Domain.Errors;
 using Listings.Domain.Repositories;
 
 namespace Listings.Application.Features.Cars;
 
-public sealed record GetCarByIdQuery(Guid Id) : IQuery<CarDto>;
+public sealed record GetCarByIdQuery(Guid Id, Guid? ActorUserId = null, bool IsAdmin = false) : IQuery<CarDto>;
 
 public sealed class GetCarByIdQueryHandler(
     ICarRepository carRepository,
@@ -18,6 +19,11 @@ public sealed class GetCarByIdQueryHandler(
     {
         var car = await carRepository.GetByIdAsync(request.Id, includeDetails: true, cancellationToken);
         if (car is null)
+        {
+            return ListingsErrors.CarNotFound;
+        }
+
+        if (car.Status == CarStatus.Hidden && car.SellerId != request.ActorUserId && !request.IsAdmin)
         {
             return ListingsErrors.CarNotFound;
         }

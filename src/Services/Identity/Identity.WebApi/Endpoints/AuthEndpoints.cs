@@ -98,7 +98,7 @@ public static class AuthEndpoints
             HttpOnly = true,
             Secure = !isDev,
             SameSite = sameSite,
-            Expires = DateTimeOffset.UtcNow.AddMinutes(30)
+            Expires = new DateTimeOffset(auth.AccessTokenExpiresAtUtc, TimeSpan.Zero)
         });
 
         response.Cookies.Append(JwtAuthExtensions.RefreshTokenCookieName, auth.RefreshToken, new CookieOptions

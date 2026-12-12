@@ -1,6 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using BuildingBlocks.Application.Storage;
+using BuildingBlocks.Domain;
 using Microsoft.Extensions.Options;
 using SkiaSharp;
 
@@ -17,44 +18,55 @@ public sealed class MinioFileStorageService : IFileStorageService
         _options = options.Value;
     }
 
-    public async Task<string> UploadImageAsync(
+    public async Task<Result<string>> UploadImageAsync(
         FileUpload file,
         string folder,
         ImageFormat format = ImageFormat.Jpeg,
         int jpegQuality = 75,
         CancellationToken cancellationToken = default)
     {
-        var extension = format == ImageFormat.Png ? ".png" : ".jpg";
-        var contentType = format == ImageFormat.Png ? "image/png" : "image/jpeg";
-        var objectKey = $"{folder.Trim('/')}/{Guid.NewGuid()}{extension}";
-
-        await using var inputBuffer = new MemoryStream();
-        await file.Content.CopyToAsync(inputBuffer, cancellationToken);
-        inputBuffer.Position = 0;
-
-        using var bitmap = SKBitmap.Decode(inputBuffer)
-            ?? throw new InvalidOperationException("Invalid or unsupported image file.");
-        using var image = SKImage.FromBitmap(bitmap);
-
-        var skFormat = format == ImageFormat.Png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg;
-        using var encoded = image.Encode(skFormat, jpegQuality);
-        await using var outputStream = new MemoryStream(encoded.ToArray());
-
-        var putRequest = new PutObjectRequest
+        using (file)
         {
-            BucketName = _options.BucketName,
-            Key = objectKey,
-            InputStream = outputStream,
-            ContentType = contentType
-        };
+            var extension = format == ImageFormat.Png ? ".png" : ".jpg";
+            var contentType = format == ImageFormat.Png ? "image/png" : "image/jpeg";
+            var objectKey = $"{folder.Trim('/')}/{Guid.NewGuid()}{extension}";
 
-        await _s3Client.PutObjectAsync(putRequest, cancellationToken);
+            await using var inputBuffer = new MemoryStream();
+            await file.Content.CopyToAsync(inputBuffer, cancellationToken);
+            inputBuffer.Position = 0;
 
-        var baseUrl = string.IsNullOrWhiteSpace(_options.PublicUrl)
-            ? _options.Endpoint.TrimEnd('/')
-            : _options.PublicUrl.TrimEnd('/');
+            using var bitmap = SKBitmap.Decode(inputBuffer);
+            if (bitmap is null)
+            {
+                return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
+            }
 
-        return $"{baseUrl}/{_options.BucketName}/{objectKey}";
+            using var image = SKImage.FromBitmap(bitmap);
+            var skFormat = format == ImageFormat.Png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg;
+            using var encoded = image.Encode(skFormat, jpegQuality);
+            if (encoded is null)
+            {
+                return Error.Validation("Storage.EncodingFailed", "Failed to encode the uploaded image.");
+            }
+
+            await using var outputStream = new MemoryStream(encoded.ToArray());
+
+            var putRequest = new PutObjectRequest
+            {
+                BucketName = _options.BucketName,
+                Key = objectKey,
+                InputStream = outputStream,
+                ContentType = contentType
+            };
+
+            await _s3Client.PutObjectAsync(putRequest, cancellationToken);
+
+            var baseUrl = string.IsNullOrWhiteSpace(_options.PublicUrl)
+                ? _options.Endpoint.TrimEnd('/')
+                : _options.PublicUrl.TrimEnd('/');
+
+            return $"{baseUrl}/{_options.BucketName}/{objectKey}";
+        }
     }
 
     public async Task DeleteAsync(string fileUrl, CancellationToken cancellationToken = default)
