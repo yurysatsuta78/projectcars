@@ -16,7 +16,8 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
                 .Include(c => c.Images)
                 .Include(c => c.Generation)
                 .Include(c => c.City)
-                .Include(c => c.Seller);
+                .Include(c => c.Seller)
+                .AsSplitQuery();
         }
 
         return query.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
@@ -30,6 +31,7 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
             .Include(c => c.Generation)
             .Include(c => c.City)
             .Include(c => c.Seller)
+            .AsSplitQuery()
             .OrderByDescending(c => c.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 
@@ -118,12 +120,48 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
             .Include(c => c.Generation)
             .Include(c => c.City)
             .Include(c => c.Seller)
+            .AsSplitQuery()
             .Skip((criteria.Page - 1) * criteria.PageSize)
             .Take(criteria.PageSize)
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
     }
+
+    public async Task<(IReadOnlyList<Car> Items, int TotalCount)> GetAllForAdminAsync(
+        CarStatus? status,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Cars.AsNoTracking();
+        if (status.HasValue)
+        {
+            query = query.Where(c => c.Status == status.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .Include(c => c.Images)
+            .Include(c => c.Generation)
+            .Include(c => c.City)
+            .Include(c => c.Seller)
+            .AsSplitQuery()
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public Task IncrementViewsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.Cars
+            .Where(c => c.Id == id)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(c => c.ViewsCount, c => c.ViewsCount + 1),
+                cancellationToken);
 
     public async Task AddAsync(Car car, CancellationToken cancellationToken = default) =>
         await dbContext.Cars.AddAsync(car, cancellationToken);
@@ -152,6 +190,7 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
                 .ThenInclude(c => c.City)
             .Include(f => f.Car!)
                 .ThenInclude(c => c.Seller)
+            .AsSplitQuery()
             .OrderByDescending(f => f.AddedAtUtc)
             .ToListAsync(cancellationToken);
 

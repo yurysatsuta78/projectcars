@@ -240,6 +240,23 @@ public sealed class Car : Entity
 
         return image;
     }
+
+    public Result SetMainImage(Guid imageId)
+    {
+        var target = _images.FirstOrDefault(i => i.Id == imageId);
+        if (target is null)
+        {
+            return Error.NotFound("Listings.ImageNotFound", "Image was not found on this listing.");
+        }
+
+        foreach (var img in _images)
+        {
+            img.SetMain(img.Id == imageId);
+        }
+
+        UpdatedAtUtc = DateTime.UtcNow;
+        return Result.Success();
+    }
 }
 
 public sealed class CarImage : Entity

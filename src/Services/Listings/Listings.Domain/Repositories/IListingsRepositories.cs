@@ -69,6 +69,8 @@ public interface ICarRepository
     Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default);
     Task<int> CountActiveAsync(CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Car> Items, int TotalCount)> SearchAsync(CarSearchCriteria criteria, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Car> Items, int TotalCount)> GetAllForAdminAsync(CarStatus? status, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task IncrementViewsAsync(Guid id, CancellationToken cancellationToken = default);
     Task AddAsync(Car car, CancellationToken cancellationToken = default);
     void Remove(Car car);
 }

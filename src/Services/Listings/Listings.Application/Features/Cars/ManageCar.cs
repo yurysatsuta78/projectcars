@@ -296,3 +296,34 @@ public sealed class RemoveCarImageCommandHandler(
         return Result.Success();
     }
 }
+
+public sealed record SetMainCarImageCommand(Guid CarId, Guid ImageId, Guid ActorUserId, bool IsAdmin) : ICommand;
+
+public sealed class SetMainCarImageCommandHandler(
+    ICarRepository carRepository,
+    IUnitOfWork unitOfWork)
+    : ICommandHandler<SetMainCarImageCommand>
+{
+    public async Task<Result> Handle(SetMainCarImageCommand request, CancellationToken cancellationToken)
+    {
+        var car = await carRepository.GetByIdAsync(request.CarId, includeDetails: true, cancellationToken);
+        if (car is null)
+        {
+            return ListingsErrors.CarNotFound;
+        }
+
+        if (car.SellerId != request.ActorUserId && !request.IsAdmin)
+        {
+            return ListingsErrors.Forbidden;
+        }
+
+        var result = car.SetMainImage(request.ImageId);
+        if (result.IsFailure)
+        {
+            return result;
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+}

@@ -10,9 +10,7 @@ namespace Listings.Application.Features.Cars;
 
 public sealed record GetCarByIdQuery(Guid Id, Guid? ActorUserId = null, bool IsAdmin = false) : IQuery<CarDto>;
 
-public sealed class GetCarByIdQueryHandler(
-    ICarRepository carRepository,
-    IUnitOfWork unitOfWork)
+public sealed class GetCarByIdQueryHandler(ICarRepository carRepository)
     : IQueryHandler<GetCarByIdQuery, CarDto>
 {
     public async Task<Result<CarDto>> Handle(GetCarByIdQuery request, CancellationToken cancellationToken)
@@ -28,8 +26,8 @@ public sealed class GetCarByIdQueryHandler(
             return ListingsErrors.CarNotFound;
         }
 
+        await carRepository.IncrementViewsAsync(car.Id, cancellationToken);
         car.IncrementViews();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return CarMapper.ToDto(car);
     }
@@ -68,6 +66,26 @@ public sealed class SearchCarsQueryHandler(ICarRepository carRepository)
         var normalizedCriteria = request.Criteria with { Page = page, PageSize = pageSize };
 
         var (items, totalCount) = await carRepository.SearchAsync(normalizedCriteria, cancellationToken);
+        var dtos = items.Select(CarMapper.ToDto).ToArray();
+
+        return new PagedResult<CarDto>(dtos, totalCount, page, pageSize);
+    }
+}
+
+public sealed record GetAllCarsAdminQuery(CarStatus? Status = null, int Page = 1, int PageSize = 20)
+    : IQuery<PagedResult<CarDto>>;
+
+public sealed class GetAllCarsAdminQueryHandler(ICarRepository carRepository)
+    : IQueryHandler<GetAllCarsAdminQuery, PagedResult<CarDto>>
+{
+    public async Task<Result<PagedResult<CarDto>>> Handle(
+        GetAllCarsAdminQuery request,
+        CancellationToken cancellationToken)
+    {
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var (items, totalCount) = await carRepository.GetAllForAdminAsync(request.Status, page, pageSize, cancellationToken);
         var dtos = items.Select(CarMapper.ToDto).ToArray();
 
         return new PagedResult<CarDto>(dtos, totalCount, page, pageSize);
