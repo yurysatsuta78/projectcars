@@ -7,6 +7,7 @@ namespace Identity.WebApi.Endpoints;
 
 public sealed record RegisterRequest(string Name, string Surname, string PhoneNumber, string Password);
 public sealed record LoginRequest(string PhoneNumber, string Password);
+public sealed record AuthResponse(UserProfileDto User, string AccessToken);
 
 public static class AuthEndpoints
 {
@@ -23,7 +24,7 @@ public static class AuthEndpoints
                 new RegisterCommand(request.Name, request.Surname, request.PhoneNumber, request.Password),
                 cancellationToken);
 
-            return result.ToCreatedHttpResult(u => $"/api/v1/users/me");
+            return result.ToCreatedHttpResult(_ => "/api/v1/users/me");
         })
         .AllowAnonymous();
 
@@ -31,6 +32,7 @@ public static class AuthEndpoints
             LoginRequest request,
             ISender sender,
             HttpResponse httpResponse,
+            IHostEnvironment environment,
             CancellationToken cancellationToken) =>
         {
             var result = await sender.Send(
@@ -42,14 +44,15 @@ public static class AuthEndpoints
                 return result.ToHttpResult();
             }
 
-            SetAuthCookies(httpResponse, result.Value);
-            return Results.Ok(result.Value.User);
+            SetAuthCookies(httpResponse, result.Value, environment);
+            return Results.Ok(new AuthResponse(result.Value.User, result.Value.AccessToken));
         })
         .AllowAnonymous();
 
         group.MapPost("/refresh", async (
             HttpRequest httpRequest,
             HttpResponse httpResponse,
+            IHostEnvironment environment,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
@@ -61,8 +64,8 @@ public static class AuthEndpoints
                 return result.ToHttpResult();
             }
 
-            SetAuthCookies(httpResponse, result.Value);
-            return Results.Ok(result.Value.User);
+            SetAuthCookies(httpResponse, result.Value, environment);
+            return Results.Ok(new AuthResponse(result.Value.User, result.Value.AccessToken));
         })
         .AllowAnonymous();
 
@@ -85,21 +88,24 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static void SetAuthCookies(HttpResponse response, AuthResultDto auth)
+    private static void SetAuthCookies(HttpResponse response, AuthResultDto auth, IHostEnvironment environment)
     {
+        var isDev = environment.IsDevelopment();
+        var sameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None;
+
         response.Cookies.Append(JwtAuthExtensions.AccessTokenCookieName, auth.AccessToken, new CookieOptions
         {
             HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.None,
+            Secure = !isDev,
+            SameSite = sameSite,
             Expires = DateTimeOffset.UtcNow.AddMinutes(30)
         });
 
         response.Cookies.Append(JwtAuthExtensions.RefreshTokenCookieName, auth.RefreshToken, new CookieOptions
         {
             HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.None,
+            Secure = !isDev,
+            SameSite = sameSite,
             Expires = new DateTimeOffset(auth.RefreshTokenExpiresAtUtc, TimeSpan.Zero)
         });
     }
