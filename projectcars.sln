@@ -39,6 +39,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Listings.Infrastructure", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Listings.WebApi", "src\Services\Listings\Listings.WebApi\Listings.WebApi.csproj", "{9A8D1FD9-F18B-4661-AAC8-9477E34CDD8F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectCars.UnitTests", "tests\ProjectCars.UnitTests\ProjectCars.UnitTests.csproj", "{2320DB41-BD07-4CBB-B149-1C787439A950}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -265,6 +267,18 @@ Global
 		{9A8D1FD9-F18B-4661-AAC8-9477E34CDD8F}.Release|x64.Build.0 = Release|Any CPU
 		{9A8D1FD9-F18B-4661-AAC8-9477E34CDD8F}.Release|x86.ActiveCfg = Release|Any CPU
 		{9A8D1FD9-F18B-4661-AAC8-9477E34CDD8F}.Release|x86.Build.0 = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|x64.Build.0 = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Debug|x86.Build.0 = Debug|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|x64.ActiveCfg = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|x64.Build.0 = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|x86.ActiveCfg = Release|Any CPU
+		{2320DB41-BD07-4CBB-B149-1C787439A950}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
