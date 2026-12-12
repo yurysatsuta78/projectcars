@@ -115,6 +115,9 @@ public static class CarsEndpoints
                 payload.GenerationId,
                 payload.CityId,
                 userId.Value,
+                principal.FindFirst("name")?.Value ?? string.Empty,
+                principal.FindFirst("surname")?.Value ?? string.Empty,
+                principal.FindFirst("phoneNumber")?.Value ?? string.Empty,
                 uploads);
 
             var result = await sender.Send(command, ct);

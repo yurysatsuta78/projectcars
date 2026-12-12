@@ -12,6 +12,12 @@ public sealed class BrandRepository(CatalogDbContext dbContext) : IBrandReposito
     public Task<Brand?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         dbContext.Brands.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
+    public Task<Brand?> GetByIdWithHierarchyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.Brands
+            .Include(b => b.Models)
+            .ThenInclude(m => m.Generations)
+            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+
     public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
         dbContext.Brands.AnyAsync(b => b.Name == name && (!excludeId.HasValue || b.Id != excludeId.Value), cancellationToken);
 
@@ -36,6 +42,11 @@ public sealed class ModelRepository(CatalogDbContext dbContext) : IModelReposito
 
     public Task<Model?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         dbContext.Models.Include(m => m.Brand).FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+
+    public Task<Model?> GetByIdWithGenerationsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.Models
+            .Include(m => m.Generations)
+            .FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 
     public Task<bool> ExistsByNameAsync(Guid brandId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
         dbContext.Models.AnyAsync(m => m.BrandId == brandId && m.Name == name && (!excludeId.HasValue || m.Id != excludeId.Value), cancellationToken);

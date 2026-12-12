@@ -6,6 +6,7 @@ public interface IBrandRepository
 {
     Task<IReadOnlyList<Brand>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Brand?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Brand?> GetByIdWithHierarchyAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
     Task AddAsync(Brand brand, CancellationToken cancellationToken = default);
     void Remove(Brand brand);
@@ -15,6 +16,7 @@ public interface IModelRepository
 {
     Task<IReadOnlyList<Model>> GetAllAsync(Guid? brandId = null, CancellationToken cancellationToken = default);
     Task<Model?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Model?> GetByIdWithGenerationsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAsync(Guid brandId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default);
     Task AddAsync(Model model, CancellationToken cancellationToken = default);
     void Remove(Model model);

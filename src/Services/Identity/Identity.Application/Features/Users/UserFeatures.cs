@@ -75,11 +75,10 @@ public sealed class UpdateProfileCommandHandler(
         }
 
         user.UpdateProfile(request.Name, request.Surname, normalizedPhone);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
         await eventPublisher.PublishAsync(
             new UserProfileUpdatedEvent(user.Id, user.Name, user.Surname, user.PhoneNumber),
             cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new UserProfileDto(
             user.Id,

@@ -167,8 +167,24 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
 public sealed class ReferenceReplicaRepository(ListingsDbContext dbContext) : IReferenceReplicaRepository
 {
     public Task<GenerationReplica?> GetGenerationAsync(Guid generationId, CancellationToken cancellationToken = default) =>
-        dbContext.Generations.AsNoTracking().FirstOrDefaultAsync(g => g.Id == generationId, cancellationToken);
+        dbContext.Generations.AsNoTracking().FirstOrDefaultAsync(g => g.Id == generationId && !g.IsDeleted, cancellationToken);
 
     public Task<CityReplica?> GetCityAsync(Guid cityId, CancellationToken cancellationToken = default) =>
-        dbContext.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cityId, cancellationToken);
+        dbContext.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cityId && !c.IsDeleted, cancellationToken);
+
+    public async Task EnsureSellerExistsAsync(
+        Guid sellerId,
+        string name,
+        string surname,
+        string phoneNumber,
+        CancellationToken cancellationToken = default)
+    {
+        var exists = await dbContext.Sellers.AnyAsync(s => s.Id == sellerId, cancellationToken);
+        if (!exists)
+        {
+            await dbContext.Sellers.AddAsync(
+                new SellerReplica(sellerId, name, surname, phoneNumber),
+                cancellationToken);
+        }
+    }
 }

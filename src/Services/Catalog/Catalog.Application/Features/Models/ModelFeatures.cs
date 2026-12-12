@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Caching;
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Contracts.Events;
 using BuildingBlocks.Domain;
 using Catalog.Application.Abstractions;
@@ -76,11 +77,11 @@ public sealed class CreateModelCommandHandler(
 
         var model = Model.Create(request.Name, request.BrandId);
         await modelRepository.AddAsync(model, cancellationToken);
+        await eventPublisher.PublishAsync(new ModelUpsertedEvent(model.Id, model.BrandId, model.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsByBrand(model.BrandId), cancellationToken);
-        await eventPublisher.PublishAsync(new ModelUpsertedEvent(model.Id, model.BrandId, model.Name), cancellationToken);
 
         return new ModelDto(model.Id, model.Name, model.BrandId);
     }
@@ -120,11 +121,11 @@ public sealed class UpdateModelCommandHandler(
         }
 
         model.Update(request.Name);
+        await eventPublisher.PublishAsync(new ModelUpsertedEvent(model.Id, model.BrandId, model.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsByBrand(model.BrandId), cancellationToken);
-        await eventPublisher.PublishAsync(new ModelUpsertedEvent(model.Id, model.BrandId, model.Name), cancellationToken);
 
         return new ModelDto(model.Id, model.Name, model.BrandId);
     }
@@ -134,6 +135,7 @@ public sealed record DeleteModelCommand(Guid Id) : ICommand;
 
 public sealed class DeleteModelCommandHandler(
     IModelRepository modelRepository,
+    IFileStorageService fileStorage,
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     ICatalogEventPublisher eventPublisher)
@@ -141,20 +143,30 @@ public sealed class DeleteModelCommandHandler(
 {
     public async Task<Result> Handle(DeleteModelCommand request, CancellationToken cancellationToken)
     {
-        var model = await modelRepository.GetByIdAsync(request.Id, cancellationToken);
+        var model = await modelRepository.GetByIdWithGenerationsAsync(request.Id, cancellationToken);
         if (model is null)
         {
             return CatalogErrors.ModelNotFound;
         }
 
+        var generationImageUrls = model.Generations
+            .Select(g => g.ImageUrl)
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .ToList();
+
         modelRepository.Remove(model);
+        await eventPublisher.PublishAsync(new ModelDeletedEvent(model.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach (var imageUrl in generationImageUrls)
+        {
+            await fileStorage.DeleteAsync(imageUrl!, cancellationToken);
+        }
 
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsByBrand(model.BrandId), cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(model.Id), cancellationToken);
-        await eventPublisher.PublishAsync(new ModelDeletedEvent(model.Id), cancellationToken);
 
         return Result.Success();
     }
