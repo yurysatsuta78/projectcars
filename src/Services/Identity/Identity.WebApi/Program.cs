@@ -15,6 +15,8 @@ builder.Services.AddProjectCarsOpenApi("ProjectCars Identity API");
 builder.Services.AddIdentityApplication();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddProjectCarsJwtAuth(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddCheck<IdentityDbHealthCheck>("postgres");
 
 var app = builder.Build();
 
@@ -28,6 +30,7 @@ using (var scope = app.Services.CreateScope())
     await AdminSeeder.SeedAdminAsync(db, hasher, publisher, app.Configuration, app.Logger);
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -38,10 +41,19 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "identity" }))
-    .AllowAnonymous();
+app.MapProjectCarsHealthChecks("identity");
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
 
 app.Run();
+
+file sealed class IdentityDbHealthCheck(IdentityDbContext db) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
+{
+    public async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(
+        Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext context,
+        CancellationToken cancellationToken = default) =>
+        await db.Database.CanConnectAsync(cancellationToken)
+            ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("PostgreSQL is reachable.")
+            : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("PostgreSQL is unreachable.");
+}
