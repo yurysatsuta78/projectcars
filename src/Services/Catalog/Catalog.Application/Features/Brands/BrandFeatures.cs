@@ -1,0 +1,193 @@
+using BuildingBlocks.Application.Caching;
+using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Application.Storage;
+using BuildingBlocks.Contracts.Events;
+using BuildingBlocks.Domain;
+using Catalog.Application.Abstractions;
+using Catalog.Application.DTOs;
+using Catalog.Domain.Entities;
+using Catalog.Domain.Errors;
+using Catalog.Domain.Repositories;
+using FluentValidation;
+
+namespace Catalog.Application.Features.Brands;
+
+public sealed record GetAllBrandsQuery : IQuery<IReadOnlyList<BrandDto>>;
+
+public sealed class GetAllBrandsQueryHandler(
+    IBrandRepository brandRepository,
+    ICacheService cacheService)
+    : IQueryHandler<GetAllBrandsQuery, IReadOnlyList<BrandDto>>
+{
+    public async Task<Result<IReadOnlyList<BrandDto>>> Handle(
+        GetAllBrandsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var cached = await cacheService.GetAsync<List<BrandDto>>(CatalogCacheKeys.BrandsAll, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var brands = await brandRepository.GetAllAsync(cancellationToken);
+        var dtos = brands.Select(b => new BrandDto(b.Id, b.Name, b.ImageUrl)).ToList();
+
+        await cacheService.SetAsync(CatalogCacheKeys.BrandsAll, dtos, TimeSpan.FromMinutes(30), cancellationToken);
+        return dtos;
+    }
+}
+
+public sealed record CreateBrandCommand(string Name, FileUpload Image) : ICommand<BrandDto>;
+
+public sealed class CreateBrandCommandValidator : AbstractValidator<CreateBrandCommand>
+{
+    public CreateBrandCommandValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Image).NotNull();
+        RuleFor(x => x.Image.Length).GreaterThan(0).LessThanOrEqualTo(5 * 1024 * 1024).When(x => x.Image is not null);
+    }
+}
+
+public sealed class CreateBrandCommandHandler(
+    IBrandRepository brandRepository,
+    IFileStorageService fileStorage,
+    ICacheService cacheService,
+    IUnitOfWork unitOfWork,
+    ICatalogEventPublisher eventPublisher)
+    : ICommandHandler<CreateBrandCommand, BrandDto>
+{
+    public async Task<Result<BrandDto>> Handle(
+        CreateBrandCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (await brandRepository.ExistsByNameAsync(request.Name.Trim(), cancellationToken: cancellationToken))
+        {
+            return CatalogErrors.BrandAlreadyExists;
+        }
+
+        var imageUrl = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+        try
+        {
+            var brand = Brand.Create(request.Name, imageUrl);
+            await brandRepository.AddAsync(brand, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
+            await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
+
+            return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
+        }
+        catch
+        {
+            await fileStorage.DeleteAsync(imageUrl, cancellationToken);
+            throw;
+        }
+    }
+}
+
+public sealed record UpdateBrandCommand(Guid Id, string Name, FileUpload? Image) : ICommand<BrandDto>;
+
+public sealed class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandCommand>
+{
+    public UpdateBrandCommandValidator()
+    {
+        RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Image!.Length).GreaterThan(0).LessThanOrEqualTo(5 * 1024 * 1024).When(x => x.Image is not null);
+    }
+}
+
+public sealed class UpdateBrandCommandHandler(
+    IBrandRepository brandRepository,
+    IFileStorageService fileStorage,
+    ICacheService cacheService,
+    IUnitOfWork unitOfWork,
+    ICatalogEventPublisher eventPublisher)
+    : ICommandHandler<UpdateBrandCommand, BrandDto>
+{
+    public async Task<Result<BrandDto>> Handle(
+        UpdateBrandCommand request,
+        CancellationToken cancellationToken)
+    {
+        var brand = await brandRepository.GetByIdAsync(request.Id, cancellationToken);
+        if (brand is null)
+        {
+            return CatalogErrors.BrandNotFound;
+        }
+
+        if (await brandRepository.ExistsByNameAsync(request.Name.Trim(), excludeId: brand.Id, cancellationToken))
+        {
+            return CatalogErrors.BrandAlreadyExists;
+        }
+
+        var oldImageUrl = brand.ImageUrl;
+        string? newImageUrl = null;
+
+        if (request.Image is not null)
+        {
+            newImageUrl = await fileStorage.UploadImageAsync(request.Image, "brands", ImageFormat.Png, cancellationToken: cancellationToken);
+        }
+
+        try
+        {
+            brand.Update(request.Name, newImageUrl);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            if (newImageUrl is not null)
+            {
+                await fileStorage.DeleteAsync(newImageUrl, cancellationToken);
+            }
+            throw;
+        }
+
+        if (newImageUrl is not null && !string.IsNullOrWhiteSpace(oldImageUrl))
+        {
+            await fileStorage.DeleteAsync(oldImageUrl, cancellationToken);
+        }
+
+        await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
+        await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
+
+        return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
+    }
+}
+
+public sealed record DeleteBrandCommand(Guid Id) : ICommand;
+
+public sealed class DeleteBrandCommandHandler(
+    IBrandRepository brandRepository,
+    IFileStorageService fileStorage,
+    ICacheService cacheService,
+    IUnitOfWork unitOfWork,
+    ICatalogEventPublisher eventPublisher)
+    : ICommandHandler<DeleteBrandCommand>
+{
+    public async Task<Result> Handle(DeleteBrandCommand request, CancellationToken cancellationToken)
+    {
+        var brand = await brandRepository.GetByIdAsync(request.Id, cancellationToken);
+        if (brand is null)
+        {
+            return CatalogErrors.BrandNotFound;
+        }
+
+        var imageUrl = brand.ImageUrl;
+        brandRepository.Remove(brand);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(imageUrl))
+        {
+            await fileStorage.DeleteAsync(imageUrl, cancellationToken);
+        }
+
+        await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
+        await cacheService.RemoveAsync(CatalogCacheKeys.ModelsAll, cancellationToken);
+        await cacheService.RemoveAsync(CatalogCacheKeys.ModelsByBrand(brand.Id), cancellationToken);
+        await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
+        await eventPublisher.PublishAsync(new BrandDeletedEvent(brand.Id), cancellationToken);
+
+        return Result.Success();
+    }
+}
