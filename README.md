@@ -24,6 +24,7 @@ Backend platform for an automotive classifieds marketplace built with **.NET 10*
    ```
 
 3. Endpoints & Consoles:
+   - **Swagger UI (all microservices)**: `http://localhost:5000/swagger`
    - **API Gateway**: `http://localhost:5000`
    - **RabbitMQ Management**: `http://localhost:15672`
    - **MinIO Console**: `http://localhost:9001`
