@@ -31,6 +31,22 @@ public sealed class GenerationUpsertedConsumer(ListingsDbContext dbContext) : IC
     }
 }
 
+public sealed class GenerationDeletedConsumer(ListingsDbContext dbContext) : IConsumer<GenerationDeletedEvent>
+{
+    public async Task Consume(ConsumeContext<GenerationDeletedEvent> context)
+    {
+        var replica = await dbContext.Generations
+            .FirstOrDefaultAsync(g => g.Id == context.Message.GenerationId, context.CancellationToken);
+        if (replica is null) return;
+
+        var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
+        if (hasCars) replica.MarkDeleted();
+        else dbContext.Generations.Remove(replica);
+
+        await dbContext.SaveChangesAsync(context.CancellationToken);
+    }
+}
+
 public sealed class BrandUpsertedConsumer(ListingsDbContext dbContext) : IConsumer<BrandUpsertedEvent>
 {
     public async Task Consume(ConsumeContext<BrandUpsertedEvent> context)
@@ -49,6 +65,25 @@ public sealed class BrandUpsertedConsumer(ListingsDbContext dbContext) : IConsum
     }
 }
 
+public sealed class BrandDeletedConsumer(ListingsDbContext dbContext) : IConsumer<BrandDeletedEvent>
+{
+    public async Task Consume(ConsumeContext<BrandDeletedEvent> context)
+    {
+        var replicas = await dbContext.Generations
+            .Where(g => g.BrandId == context.Message.BrandId)
+            .ToListAsync(context.CancellationToken);
+
+        foreach (var replica in replicas)
+        {
+            var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
+            if (hasCars) replica.MarkDeleted();
+            else dbContext.Generations.Remove(replica);
+        }
+
+        await dbContext.SaveChangesAsync(context.CancellationToken);
+    }
+}
+
 public sealed class ModelUpsertedConsumer(ListingsDbContext dbContext) : IConsumer<ModelUpsertedEvent>
 {
     public async Task Consume(ConsumeContext<ModelUpsertedEvent> context)
@@ -61,6 +96,25 @@ public sealed class ModelUpsertedConsumer(ListingsDbContext dbContext) : IConsum
         foreach (var replica in replicas)
         {
             replica.UpdateModelName(msg.Name);
+        }
+
+        await dbContext.SaveChangesAsync(context.CancellationToken);
+    }
+}
+
+public sealed class ModelDeletedConsumer(ListingsDbContext dbContext) : IConsumer<ModelDeletedEvent>
+{
+    public async Task Consume(ConsumeContext<ModelDeletedEvent> context)
+    {
+        var replicas = await dbContext.Generations
+            .Where(g => g.ModelId == context.Message.ModelId)
+            .ToListAsync(context.CancellationToken);
+
+        foreach (var replica in replicas)
+        {
+            var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
+            if (hasCars) replica.MarkDeleted();
+            else dbContext.Generations.Remove(replica);
         }
 
         await dbContext.SaveChangesAsync(context.CancellationToken);
@@ -89,6 +143,22 @@ public sealed class CityUpsertedConsumer(ListingsDbContext dbContext) : IConsume
     }
 }
 
+public sealed class CityDeletedConsumer(ListingsDbContext dbContext) : IConsumer<CityDeletedEvent>
+{
+    public async Task Consume(ConsumeContext<CityDeletedEvent> context)
+    {
+        var replica = await dbContext.Cities
+            .FirstOrDefaultAsync(c => c.Id == context.Message.CityId, context.CancellationToken);
+        if (replica is null) return;
+
+        var hasCars = await dbContext.Cars.AnyAsync(c => c.CityId == replica.Id, context.CancellationToken);
+        if (hasCars) replica.MarkDeleted();
+        else dbContext.Cities.Remove(replica);
+
+        await dbContext.SaveChangesAsync(context.CancellationToken);
+    }
+}
+
 public sealed class RegionUpsertedConsumer(ListingsDbContext dbContext) : IConsumer<RegionUpsertedEvent>
 {
     public async Task Consume(ConsumeContext<RegionUpsertedEvent> context)
@@ -101,6 +171,25 @@ public sealed class RegionUpsertedConsumer(ListingsDbContext dbContext) : IConsu
         foreach (var replica in replicas)
         {
             replica.UpdateRegionName(msg.Name);
+        }
+
+        await dbContext.SaveChangesAsync(context.CancellationToken);
+    }
+}
+
+public sealed class RegionDeletedConsumer(ListingsDbContext dbContext) : IConsumer<RegionDeletedEvent>
+{
+    public async Task Consume(ConsumeContext<RegionDeletedEvent> context)
+    {
+        var replicas = await dbContext.Cities
+            .Where(c => c.RegionId == context.Message.RegionId)
+            .ToListAsync(context.CancellationToken);
+
+        foreach (var replica in replicas)
+        {
+            var hasCars = await dbContext.Cars.AnyAsync(c => c.CityId == replica.Id, context.CancellationToken);
+            if (hasCars) replica.MarkDeleted();
+            else dbContext.Cities.Remove(replica);
         }
 
         await dbContext.SaveChangesAsync(context.CancellationToken);

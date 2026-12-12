@@ -31,6 +31,9 @@ public sealed record CreateCarCommand(
     Guid GenerationId,
     Guid CityId,
     Guid SellerId,
+    string SellerName,
+    string SellerSurname,
+    string SellerPhone,
     IReadOnlyList<FileUpload> Images) : ICommand<CarDto>;
 
 public sealed class CreateCarCommandValidator : AbstractValidator<CreateCarCommand>
@@ -134,6 +137,13 @@ public sealed class CreateCarCommandHandler(
             {
                 car.AddImage(url);
             }
+
+            await referenceRepository.EnsureSellerExistsAsync(
+                request.SellerId,
+                request.SellerName,
+                request.SellerSurname,
+                request.SellerPhone,
+                cancellationToken);
 
             await carRepository.AddAsync(car, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);

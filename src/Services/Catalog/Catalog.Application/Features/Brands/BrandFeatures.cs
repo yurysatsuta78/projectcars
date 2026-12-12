@@ -71,10 +71,10 @@ public sealed class CreateBrandCommandHandler(
         {
             var brand = Brand.Create(request.Name, imageUrl);
             await brandRepository.AddAsync(brand, cancellationToken);
+            await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
-            await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
 
             return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
         }
@@ -132,6 +132,7 @@ public sealed class UpdateBrandCommandHandler(
         try
         {
             brand.Update(request.Name, newImageUrl);
+            await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -149,7 +150,6 @@ public sealed class UpdateBrandCommandHandler(
         }
 
         await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
-        await eventPublisher.PublishAsync(new BrandUpsertedEvent(brand.Id, brand.Name, brand.ImageUrl), cancellationToken);
 
         return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
     }
@@ -167,17 +167,29 @@ public sealed class DeleteBrandCommandHandler(
 {
     public async Task<Result> Handle(DeleteBrandCommand request, CancellationToken cancellationToken)
     {
-        var brand = await brandRepository.GetByIdAsync(request.Id, cancellationToken);
+        var brand = await brandRepository.GetByIdWithHierarchyAsync(request.Id, cancellationToken);
         if (brand is null)
         {
             return CatalogErrors.BrandNotFound;
         }
 
-        var imageUrl = brand.ImageUrl;
+        var modelIds = brand.Models.Select(m => m.Id).ToList();
+        var imageUrls = new List<string>();
+        if (!string.IsNullOrWhiteSpace(brand.ImageUrl))
+        {
+            imageUrls.Add(brand.ImageUrl);
+        }
+
+        imageUrls.AddRange(brand.Models
+            .SelectMany(m => m.Generations)
+            .Select(g => g.ImageUrl)
+            .Where(url => !string.IsNullOrWhiteSpace(url))!);
+
         brandRepository.Remove(brand);
+        await eventPublisher.PublishAsync(new BrandDeletedEvent(brand.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(imageUrl))
+        foreach (var imageUrl in imageUrls)
         {
             await fileStorage.DeleteAsync(imageUrl, cancellationToken);
         }
@@ -186,7 +198,10 @@ public sealed class DeleteBrandCommandHandler(
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.ModelsByBrand(brand.Id), cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
-        await eventPublisher.PublishAsync(new BrandDeletedEvent(brand.Id), cancellationToken);
+        foreach (var modelId in modelIds)
+        {
+            await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(modelId), cancellationToken);
+        }
 
         return Result.Success();
     }

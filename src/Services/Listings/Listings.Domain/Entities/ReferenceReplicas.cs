@@ -34,6 +34,7 @@ public sealed class GenerationReplica
     public string BrandName { get; private set; } = string.Empty;
     public int StartYear { get; private set; }
     public int EndYear { get; private set; }
+    public bool IsDeleted { get; private set; }
 
     public void Update(
         Guid modelId,
@@ -51,10 +52,12 @@ public sealed class GenerationReplica
         BrandName = brandName;
         StartYear = startYear;
         EndYear = endYear;
+        IsDeleted = false;
     }
 
     public void UpdateBrandName(string brandName) => BrandName = brandName;
     public void UpdateModelName(string modelName) => ModelName = modelName;
+    public void MarkDeleted() => IsDeleted = true;
 }
 
 public sealed class CityReplica
@@ -75,15 +78,18 @@ public sealed class CityReplica
     public Guid RegionId { get; private set; }
     public string CityName { get; private set; } = string.Empty;
     public string RegionName { get; private set; } = string.Empty;
+    public bool IsDeleted { get; private set; }
 
     public void Update(Guid regionId, string cityName, string regionName)
     {
         RegionId = regionId;
         CityName = cityName;
         RegionName = regionName;
+        IsDeleted = false;
     }
 
     public void UpdateRegionName(string regionName) => RegionName = regionName;
+    public void MarkDeleted() => IsDeleted = true;
 }
 
 public sealed class SellerReplica

@@ -86,4 +86,5 @@ public interface IReferenceReplicaRepository
 {
     Task<GenerationReplica?> GetGenerationAsync(Guid generationId, CancellationToken cancellationToken = default);
     Task<CityReplica?> GetCityAsync(Guid cityId, CancellationToken cancellationToken = default);
+    Task EnsureSellerExistsAsync(Guid sellerId, string name, string surname, string phoneNumber, CancellationToken cancellationToken = default);
 }

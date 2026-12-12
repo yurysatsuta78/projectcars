@@ -59,10 +59,10 @@ public sealed class CreateRegionCommandHandler(
 
         var region = Region.Create(request.Name);
         await regionRepository.AddAsync(region, cancellationToken);
+        await eventPublisher.PublishAsync(new RegionUpsertedEvent(region.Id, region.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.RegionsAll, cancellationToken);
-        await eventPublisher.PublishAsync(new RegionUpsertedEvent(region.Id, region.Name), cancellationToken);
 
         return new RegionDto(region.Id, region.Name);
     }
@@ -100,10 +100,10 @@ public sealed class UpdateRegionCommandHandler(
         }
 
         region.Update(request.Name);
+        await eventPublisher.PublishAsync(new RegionUpsertedEvent(region.Id, region.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.RegionsAll, cancellationToken);
-        await eventPublisher.PublishAsync(new RegionUpsertedEvent(region.Id, region.Name), cancellationToken);
 
         return new RegionDto(region.Id, region.Name);
     }
@@ -127,12 +127,12 @@ public sealed class DeleteRegionCommandHandler(
         }
 
         regionRepository.Remove(region);
+        await eventPublisher.PublishAsync(new RegionDeletedEvent(region.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.RegionsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesByRegion(region.Id), cancellationToken);
-        await eventPublisher.PublishAsync(new RegionDeletedEvent(region.Id), cancellationToken);
 
         return Result.Success();
     }
@@ -201,11 +201,11 @@ public sealed class CreateCityCommandHandler(
 
         var city = City.Create(request.Name, request.RegionId);
         await cityRepository.AddAsync(city, cancellationToken);
+        await eventPublisher.PublishAsync(new CityUpsertedEvent(city.Id, city.RegionId, city.Name, region.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesByRegion(city.RegionId), cancellationToken);
-        await eventPublisher.PublishAsync(new CityUpsertedEvent(city.Id, city.RegionId, city.Name, region.Name), cancellationToken);
 
         return new CityDto(city.Id, city.Name, city.RegionId);
     }
@@ -252,12 +252,12 @@ public sealed class UpdateCityCommandHandler(
 
         var oldRegionId = city.RegionId;
         city.Update(request.Name, request.RegionId);
+        await eventPublisher.PublishAsync(new CityUpsertedEvent(city.Id, city.RegionId, city.Name, region.Name), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesByRegion(oldRegionId), cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesByRegion(city.RegionId), cancellationToken);
-        await eventPublisher.PublishAsync(new CityUpsertedEvent(city.Id, city.RegionId, city.Name, region.Name), cancellationToken);
 
         return new CityDto(city.Id, city.Name, city.RegionId);
     }
@@ -281,11 +281,11 @@ public sealed class DeleteCityCommandHandler(
         }
 
         cityRepository.Remove(city);
+        await eventPublisher.PublishAsync(new CityDeletedEvent(city.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.CitiesByRegion(city.RegionId), cancellationToken);
-        await eventPublisher.PublishAsync(new CityDeletedEvent(city.Id), cancellationToken);
 
         return Result.Success();
     }

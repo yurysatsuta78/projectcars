@@ -36,6 +36,11 @@ public static class DependencyInjection
         services.AddMassTransit(cfg =>
         {
             cfg.SetKebabCaseEndpointNameFormatter();
+            cfg.AddEntityFrameworkOutbox<IdentityDbContext>(o =>
+            {
+                o.UsePostgres();
+                o.UseBusOutbox();
+            });
             cfg.UsingRabbitMq((context, busCfg) =>
             {
                 var host = configuration["RabbitMq:Host"] ?? "rabbitmq";

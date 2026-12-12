@@ -94,11 +94,6 @@ public sealed class CreateGenerationCommandHandler(
                 request.Name, request.Restyling, request.StartYear, request.EndYear, request.ModelId, imageUrl);
 
             await generationRepository.AddAsync(generation, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
-            await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(model.Id), cancellationToken);
-
             await eventPublisher.PublishAsync(
                 new GenerationUpsertedEvent(
                     generation.Id,
@@ -112,6 +107,10 @@ public sealed class CreateGenerationCommandHandler(
                     generation.EndYear,
                     generation.ImageUrl),
                 cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
+            await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(model.Id), cancellationToken);
 
             return new GenerationDto(
                 generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, generation.ImageUrl);
@@ -177,6 +176,19 @@ public sealed class UpdateGenerationCommandHandler(
         try
         {
             generation.Update(request.Name, request.Restyling, request.StartYear, request.EndYear, newImageUrl);
+            await eventPublisher.PublishAsync(
+                new GenerationUpsertedEvent(
+                    generation.Id,
+                    generation.ModelId,
+                    generation.Model?.BrandId ?? Guid.Empty,
+                    generation.Name,
+                    generation.Model?.Name ?? string.Empty,
+                    generation.Model?.Brand?.Name ?? string.Empty,
+                    generation.Restyling,
+                    generation.StartYear,
+                    generation.EndYear,
+                    generation.ImageUrl),
+                cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -195,20 +207,6 @@ public sealed class UpdateGenerationCommandHandler(
 
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(generation.ModelId), cancellationToken);
-
-        await eventPublisher.PublishAsync(
-            new GenerationUpsertedEvent(
-                generation.Id,
-                generation.ModelId,
-                generation.Model?.BrandId ?? Guid.Empty,
-                generation.Name,
-                generation.Model?.Name ?? string.Empty,
-                generation.Model?.Brand?.Name ?? string.Empty,
-                generation.Restyling,
-                generation.StartYear,
-                generation.EndYear,
-                generation.ImageUrl),
-            cancellationToken);
 
         return new GenerationDto(
             generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, generation.ImageUrl);
@@ -235,6 +233,7 @@ public sealed class DeleteGenerationCommandHandler(
 
         var imageUrl = generation.ImageUrl;
         generationRepository.Remove(generation);
+        await eventPublisher.PublishAsync(new GenerationDeletedEvent(generation.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(imageUrl))
@@ -244,7 +243,6 @@ public sealed class DeleteGenerationCommandHandler(
 
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsAll, cancellationToken);
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(generation.ModelId), cancellationToken);
-        await eventPublisher.PublishAsync(new GenerationDeletedEvent(generation.Id), cancellationToken);
 
         return Result.Success();
     }

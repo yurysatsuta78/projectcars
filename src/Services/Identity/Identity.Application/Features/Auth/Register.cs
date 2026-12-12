@@ -59,11 +59,10 @@ public sealed class RegisterCommandHandler(
         }
 
         await userRepository.AddAsync(user, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
         await eventPublisher.PublishAsync(
             new UserRegisteredEvent(user.Id, user.Name, user.Surname, user.PhoneNumber),
             cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new UserProfileDto(
             user.Id,
