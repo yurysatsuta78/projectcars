@@ -16,7 +16,8 @@ public sealed record GetAllBrandsQuery : IQuery<IReadOnlyList<BrandDto>>;
 
 public sealed class GetAllBrandsQueryHandler(
     IBrandRepository brandRepository,
-    ICacheService cacheService)
+    ICacheService cacheService,
+    IFileUrlResolver urlResolver)
     : IQueryHandler<GetAllBrandsQuery, IReadOnlyList<BrandDto>>
 {
     public async Task<Result<IReadOnlyList<BrandDto>>> Handle(
@@ -30,7 +31,7 @@ public sealed class GetAllBrandsQueryHandler(
         }
 
         var brands = await brandRepository.GetAllAsync(cancellationToken);
-        var dtos = brands.Select(b => new BrandDto(b.Id, b.Name, b.ImageUrl)).ToList();
+        var dtos = brands.Select(b => new BrandDto(b.Id, b.Name, urlResolver.Resolve(b.ImageUrl))).ToList();
 
         await cacheService.SetAsync(CatalogCacheKeys.BrandsAll, dtos, TimeSpan.FromMinutes(30), cancellationToken);
         return dtos;
@@ -54,6 +55,7 @@ public sealed class CreateBrandCommandValidator : AbstractValidator<CreateBrandC
 public sealed class CreateBrandCommandHandler(
     IBrandRepository brandRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     ICatalogEventPublisher eventPublisher)
@@ -84,7 +86,7 @@ public sealed class CreateBrandCommandHandler(
 
             await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
 
-            return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
+            return new BrandDto(brand.Id, brand.Name, urlResolver.Resolve(brand.ImageUrl));
         }
         catch
         {
@@ -112,6 +114,7 @@ public sealed class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandC
 public sealed class UpdateBrandCommandHandler(
     IBrandRepository brandRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     ICatalogEventPublisher eventPublisher)
@@ -167,7 +170,7 @@ public sealed class UpdateBrandCommandHandler(
 
         await cacheService.RemoveAsync(CatalogCacheKeys.BrandsAll, cancellationToken);
 
-        return new BrandDto(brand.Id, brand.Name, brand.ImageUrl);
+        return new BrandDto(brand.Id, brand.Name, urlResolver.Resolve(brand.ImageUrl));
     }
 }
 

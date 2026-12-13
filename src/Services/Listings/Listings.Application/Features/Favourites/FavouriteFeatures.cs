@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain;
 using Listings.Application.DTOs;
 using Listings.Domain.Entities;
@@ -59,7 +60,9 @@ public sealed class RemoveFavouriteCommandHandler(
 
 public sealed record GetUserFavouritesQuery(Guid UserId) : IQuery<IReadOnlyList<CarDto>>;
 
-public sealed class GetUserFavouritesQueryHandler(IFavouriteRepository favouriteRepository)
+public sealed class GetUserFavouritesQueryHandler(
+    IFavouriteRepository favouriteRepository,
+    IFileUrlResolver urlResolver)
     : IQueryHandler<GetUserFavouritesQuery, IReadOnlyList<CarDto>>
 {
     public async Task<Result<IReadOnlyList<CarDto>>> Handle(
@@ -67,6 +70,6 @@ public sealed class GetUserFavouritesQueryHandler(IFavouriteRepository favourite
         CancellationToken cancellationToken)
     {
         var cars = await favouriteRepository.GetUserFavouritesAsync(request.UserId, cancellationToken);
-        return cars.Select(CarMapper.ToDto).ToArray();
+        return cars.Select(c => CarMapper.ToDto(c, urlResolver)).ToArray();
     }
 }

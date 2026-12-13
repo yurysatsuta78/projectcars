@@ -16,7 +16,8 @@ public sealed record GetGenerationsQuery(Guid? ModelId = null) : IQuery<IReadOnl
 
 public sealed class GetGenerationsQueryHandler(
     IGenerationRepository generationRepository,
-    ICacheService cacheService)
+    ICacheService cacheService,
+    IFileUrlResolver urlResolver)
     : IQueryHandler<GetGenerationsQuery, IReadOnlyList<GenerationDto>>
 {
     public async Task<Result<IReadOnlyList<GenerationDto>>> Handle(
@@ -35,7 +36,7 @@ public sealed class GetGenerationsQueryHandler(
 
         var items = await generationRepository.GetAllAsync(request.ModelId, cancellationToken);
         var dtos = items.Select(g => new GenerationDto(
-            g.Id, g.Name, g.Restyling, g.StartYear, g.EndYear, g.ModelId, g.ImageUrl)).ToList();
+            g.Id, g.Name, g.Restyling, g.StartYear, g.EndYear, g.ModelId, urlResolver.Resolve(g.ImageUrl))).ToList();
 
         await cacheService.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(30), cancellationToken);
         return dtos;
@@ -69,6 +70,7 @@ public sealed class CreateGenerationCommandHandler(
     IModelRepository modelRepository,
     IGenerationRepository generationRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     ICatalogEventPublisher eventPublisher)
@@ -121,7 +123,7 @@ public sealed class CreateGenerationCommandHandler(
             await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(model.Id), cancellationToken);
 
             return new GenerationDto(
-                generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, generation.ImageUrl);
+                generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, urlResolver.Resolve(generation.ImageUrl));
         }
         catch
         {
@@ -157,6 +159,7 @@ public sealed class UpdateGenerationCommandValidator : AbstractValidator<UpdateG
 public sealed class UpdateGenerationCommandHandler(
     IGenerationRepository generationRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     ICatalogEventPublisher eventPublisher)
@@ -225,7 +228,7 @@ public sealed class UpdateGenerationCommandHandler(
         await cacheService.RemoveAsync(CatalogCacheKeys.GenerationsByModel(generation.ModelId), cancellationToken);
 
         return new GenerationDto(
-            generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, generation.ImageUrl);
+            generation.Id, generation.Name, generation.Restyling, generation.StartYear, generation.EndYear, generation.ModelId, urlResolver.Resolve(generation.ImageUrl));
     }
 }
 

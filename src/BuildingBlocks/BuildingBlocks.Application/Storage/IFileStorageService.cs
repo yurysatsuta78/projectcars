@@ -21,6 +21,8 @@ public static class AllowedImageTypes
 {
     public const long MaxImageSizeBytes = 10 * 1024 * 1024;
     public const long MaxLogoSizeBytes = 5 * 1024 * 1024;
+    public const int MaxImageDimension = 8192;
+    public const long MaxImagePixels = 33_554_432; // 32 MP
 
     public static readonly IReadOnlySet<string> ContentTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,5 +48,10 @@ public interface IFileStorageService
         int jpegQuality = 75,
         CancellationToken cancellationToken = default);
 
-    Task DeleteAsync(string fileUrl, CancellationToken cancellationToken = default);
+    Task DeleteAsync(string fileKeyOrUrl, CancellationToken cancellationToken = default);
+}
+
+public interface IFileUrlResolver
+{
+    string? Resolve(string? fileKeyOrUrl);
 }

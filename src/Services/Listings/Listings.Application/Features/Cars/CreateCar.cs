@@ -84,6 +84,7 @@ public sealed class CreateCarCommandHandler(
     ICarRepository carRepository,
     IReferenceReplicaRepository referenceRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateCarCommand, CarDto>
 {
@@ -162,7 +163,7 @@ public sealed class CreateCarCommandHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             var created = await carRepository.GetByIdAsync(car.Id, includeDetails: true, cancellationToken);
-            return CarMapper.ToDto(created ?? car);
+            return CarMapper.ToDto(created ?? car, urlResolver);
         }
         catch
         {

@@ -110,33 +110,43 @@ public static class CarsEndpoints
             }
 
             var uploads = images.Select(f => f.ToFileUpload()).ToArray();
-            var command = new CreateCarCommand(
-                payload.Price,
-                payload.EngineVolume,
-                payload.TransmissionType,
-                payload.BodyType,
-                payload.EngineType,
-                payload.DriveTrain,
-                payload.EnginePower,
-                payload.Mileage,
-                payload.ProdYear,
-                payload.Color,
-                payload.InteriorColor,
-                payload.InteriorMaterial,
-                payload.Description,
-                payload.CarState,
-                payload.RegistrationCountry,
-                payload.Options ?? new CarOptions(),
-                payload.GenerationId,
-                payload.CityId,
-                userId.Value,
-                principal.FindFirst("name")?.Value ?? string.Empty,
-                principal.FindFirst("surname")?.Value ?? string.Empty,
-                principal.FindFirst("phoneNumber")?.Value ?? string.Empty,
-                uploads);
+            try
+            {
+                var command = new CreateCarCommand(
+                    payload.Price,
+                    payload.EngineVolume,
+                    payload.TransmissionType,
+                    payload.BodyType,
+                    payload.EngineType,
+                    payload.DriveTrain,
+                    payload.EnginePower,
+                    payload.Mileage,
+                    payload.ProdYear,
+                    payload.Color,
+                    payload.InteriorColor,
+                    payload.InteriorMaterial,
+                    payload.Description,
+                    payload.CarState,
+                    payload.RegistrationCountry,
+                    payload.Options ?? new CarOptions(),
+                    payload.GenerationId,
+                    payload.CityId,
+                    userId.Value,
+                    principal.FindFirst("name")?.Value ?? string.Empty,
+                    principal.FindFirst("surname")?.Value ?? string.Empty,
+                    principal.FindFirst("phoneNumber")?.Value ?? string.Empty,
+                    uploads);
 
-            var result = await sender.Send(command, ct);
-            return result.ToCreatedHttpResult(c => $"/api/v1/cars/{c.Id}");
+                var result = await sender.Send(command, ct);
+                return result.ToCreatedHttpResult(c => $"/api/v1/cars/{c.Id}");
+            }
+            finally
+            {
+                foreach (var upload in uploads)
+                {
+                    upload.Dispose();
+                }
+            }
         })
         .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy)
         .DisableAntiforgery();
@@ -227,7 +237,17 @@ public static class CarsEndpoints
             if (userId is null) return Results.Unauthorized();
 
             var uploads = images.Select(f => f.ToFileUpload()).ToArray();
-            return (await sender.Send(new AddCarImagesCommand(id, userId.Value, principal.IsAdmin(), uploads), ct)).ToHttpResult();
+            try
+            {
+                return (await sender.Send(new AddCarImagesCommand(id, userId.Value, principal.IsAdmin(), uploads), ct)).ToHttpResult();
+            }
+            finally
+            {
+                foreach (var upload in uploads)
+                {
+                    upload.Dispose();
+                }
+            }
         })
         .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy)
         .DisableAntiforgery();
