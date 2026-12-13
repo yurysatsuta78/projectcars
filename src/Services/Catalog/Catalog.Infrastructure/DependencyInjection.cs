@@ -54,6 +54,7 @@ public static class DependencyInjection
                     h.Username(user);
                     h.Password(pass);
                 });
+                busCfg.UseMessageRetry(r => r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
                 busCfg.ConfigureEndpoints(context);
             });
         });

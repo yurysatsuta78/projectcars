@@ -72,8 +72,8 @@ public sealed class CreateCarCommandValidator : AbstractValidator<CreateCarComma
         RuleFor(x => x.SellerId).NotEmpty();
         RuleFor(x => x.Images)
             .NotNull()
-            .Must(i => i.Count is >= 1 and <= 10)
-            .WithMessage("Provide between 1 and 10 images.");
+            .Must(i => i.Count <= 10)
+            .WithMessage("A listing can have at most 10 images.");
         RuleForEach(x => x.Images)
             .Must(f => AllowedImageTypes.IsValid(f, AllowedImageTypes.MaxImageSizeBytes))
             .WithMessage("Each image must be JPEG, PNG, or WebP and up to 10 MB.");
@@ -162,7 +162,7 @@ public sealed class CreateCarCommandHandler(
             await carRepository.AddAsync(car, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            var created = await carRepository.GetByIdAsync(car.Id, includeDetails: true, cancellationToken);
+            var created = await carRepository.GetByIdReadOnlyAsync(car.Id, cancellationToken);
             return CarMapper.ToDto(created ?? car, urlResolver);
         }
         catch

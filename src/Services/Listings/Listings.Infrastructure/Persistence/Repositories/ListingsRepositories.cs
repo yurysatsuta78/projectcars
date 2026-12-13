@@ -23,6 +23,16 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
         return query.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public Task<Car?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.Cars
+            .AsNoTracking()
+            .Include(c => c.Images)
+            .Include(c => c.Generation)
+            .Include(c => c.City)
+            .Include(c => c.Seller)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default) =>
         await dbContext.Cars
             .AsNoTracking()
@@ -218,12 +228,12 @@ public sealed class ReferenceReplicaRepository(ListingsDbContext dbContext) : IR
         string phoneNumber,
         CancellationToken cancellationToken = default)
     {
-        var exists = await dbContext.Sellers.AnyAsync(s => s.Id == sellerId, cancellationToken);
-        if (!exists)
-        {
-            await dbContext.Sellers.AddAsync(
-                new SellerReplica(sellerId, name, surname, phoneNumber),
-                cancellationToken);
-        }
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+             INSERT INTO seller_replicas ("Id", "Name", "Surname", "PhoneNumber")
+             VALUES ({sellerId}, {name}, {surname}, {phoneNumber})
+             ON CONFLICT ("Id") DO NOTHING
+             """,
+            cancellationToken);
     }
 }

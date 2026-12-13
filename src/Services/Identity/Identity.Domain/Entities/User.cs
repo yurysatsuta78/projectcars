@@ -55,5 +55,19 @@ public sealed class User : Entity
         }
     }
 
+    public void SetRoles(IEnumerable<Role> roles)
+    {
+        _roles.Clear();
+        foreach (var role in roles)
+        {
+            if (_roles.All(r => r.Id != role.Id))
+            {
+                _roles.Add(role);
+            }
+        }
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public bool HasRole(RoleType roleType) => _roles.Any(r => r.Id == (int)roleType);
 }

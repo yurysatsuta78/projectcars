@@ -28,6 +28,29 @@ public sealed class UserRepository(IdentityDbContext dbContext) : IUserRepositor
     public Task<Role?> GetRoleAsync(RoleType roleType, CancellationToken cancellationToken = default) =>
         dbContext.Roles.FirstOrDefaultAsync(r => r.Id == (int)roleType, cancellationToken);
 
+    public async Task<IReadOnlyList<Role>> GetRolesAsync(IEnumerable<RoleType> roleTypes, CancellationToken cancellationToken = default)
+    {
+        var ids = roleTypes.Select(r => (int)r).Distinct().ToArray();
+        return await dbContext.Roles.Where(r => ids.Contains(r.Id)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<User> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var totalCount = await dbContext.Users.CountAsync(cancellationToken);
+        var items = await dbContext.Users
+            .AsNoTracking()
+            .Include(u => u.Roles)
+            .OrderByDescending(u => u.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
     public async Task AddAsync(User user, CancellationToken cancellationToken = default) =>
         await dbContext.Users.AddAsync(user, cancellationToken);
 }
