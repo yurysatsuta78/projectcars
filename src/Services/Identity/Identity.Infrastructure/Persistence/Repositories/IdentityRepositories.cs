@@ -60,6 +60,14 @@ public sealed class RefreshTokenRepository(IdentityDbContext dbContext) : IRefre
     public Task<RefreshToken?> GetByTokenAsync(string token, CancellationToken cancellationToken = default) =>
         dbContext.RefreshTokens.FirstOrDefaultAsync(t => t.Token == token, cancellationToken);
 
+    public async Task<bool> TryRevokeActiveAsync(Guid tokenId, DateTime revokedAtUtc, CancellationToken cancellationToken = default)
+    {
+        var affected = await dbContext.RefreshTokens
+            .Where(t => t.Id == tokenId && t.RevokedAtUtc == null && t.ExpiresAtUtc > revokedAtUtc)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, revokedAtUtc), cancellationToken);
+        return affected == 1;
+    }
+
     public async Task AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken = default) =>
         await dbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
 

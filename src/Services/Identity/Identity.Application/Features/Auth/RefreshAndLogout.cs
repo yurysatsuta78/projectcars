@@ -39,7 +39,12 @@ public sealed class RefreshSessionCommandHandler(
             return IdentityErrors.UserNotFound;
         }
 
-        existingToken.Revoke();
+        // Atomic single-use token claim prevents concurrent refresh replay races
+        var revoked = await refreshTokenRepository.TryRevokeActiveAsync(existingToken.Id, DateTime.UtcNow, cancellationToken);
+        if (!revoked)
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
 
         var newAccessToken = jwtProvider.GenerateAccessToken(user);
         var newAccessExpiry = jwtProvider.GetAccessTokenExpiryUtc();

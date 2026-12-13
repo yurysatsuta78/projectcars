@@ -137,6 +137,7 @@ public sealed class IdentityTests
         var refreshRepo = Substitute.For<IRefreshTokenRepository>();
         refreshRepo.GetByTokenAsync("old-hash", Arg.Any<CancellationToken>()).Returns(activeToken);
         refreshRepo.GetByTokenAsync("expired-hash", Arg.Any<CancellationToken>()).Returns(expiredToken);
+        refreshRepo.TryRevokeActiveAsync(activeToken.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(true, false);
 
         var userRepo = Substitute.For<IUserRepository>();
         userRepo.GetByIdAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
@@ -169,10 +170,14 @@ public sealed class IdentityTests
 
         var okResult = await handler.Handle(new RefreshSessionCommand("old-raw"), default);
         Assert.True(okResult.IsSuccess);
-        Assert.False(activeToken.IsActive);
         Assert.Equal("new-raw", okResult.Value.RefreshToken);
         await refreshRepo.Received(1).AddAsync(Arg.Is<RefreshToken>(t => t.Token == "new-hash"), Arg.Any<CancellationToken>());
         await uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // Concurrent replay fails when atomic TryRevokeActiveAsync returns false
+        var raceReplay = await handler.Handle(new RefreshSessionCommand("old-raw"), default);
+        Assert.True(raceReplay.IsFailure);
+        Assert.Equal(IdentityErrors.InvalidRefreshToken, raceReplay.Error);
     }
 
     [Fact]

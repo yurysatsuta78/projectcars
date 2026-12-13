@@ -179,6 +179,27 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
                 s => s.SetProperty(c => c.ViewsCount, c => c.ViewsCount + 1),
                 cancellationToken);
 
+    public async Task<TResult> ExecuteWithCarLockAsync<TResult>(
+        Guid carId,
+        Func<Car?, CancellationToken, Task<TResult>> action,
+        CancellationToken cancellationToken = default)
+    {
+        await using var tx = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM cars WHERE \"Id\" = {carId} FOR UPDATE",
+            cancellationToken);
+
+        dbContext.ChangeTracker.Clear();
+
+        var car = await dbContext.Cars
+            .Include(c => c.Images)
+            .FirstOrDefaultAsync(c => c.Id == carId, cancellationToken);
+
+        var result = await action(car, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public async Task AddAsync(Car car, CancellationToken cancellationToken = default) =>
         await dbContext.Cars.AddAsync(car, cancellationToken);
 

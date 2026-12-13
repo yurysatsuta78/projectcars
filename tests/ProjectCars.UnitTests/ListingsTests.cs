@@ -159,7 +159,7 @@ public sealed class ListingsTests
         }
 
         var carRepo = Substitute.For<ICarRepository>();
-        carRepo.GetByIdAsync(car.Id, true, Arg.Any<CancellationToken>()).Returns(car);
+        carRepo.GetByIdReadOnlyAsync(car.Id, Arg.Any<CancellationToken>()).Returns(car);
         var fileStorage = Substitute.For<IFileStorageService>();
         var urlResolver = Substitute.For<IFileUrlResolver>();
         var uow = Substitute.For<IUnitOfWork>();
@@ -175,7 +175,7 @@ public sealed class ListingsTests
 
         // Now test partial upload rollback on a fresh car with 0 images
         var freshCar = CreateCar(ownerId);
-        carRepo.GetByIdAsync(freshCar.Id, true, Arg.Any<CancellationToken>()).Returns(freshCar);
+        carRepo.GetByIdReadOnlyAsync(freshCar.Id, Arg.Any<CancellationToken>()).Returns(freshCar);
 
         var uploadAttempt = 0;
         fileStorage.UploadImageAsync(Arg.Any<FileUpload>(), "cars", ImageFormat.Jpeg, 75, Arg.Any<CancellationToken>())
@@ -195,6 +195,23 @@ public sealed class ListingsTests
         Assert.Equal("Storage.InvalidImage", partialFail.Error.Code);
         await fileStorage.Received(1).DeleteAsync("cars/uploaded-1.jpg", Arg.Any<CancellationToken>());
         await uow.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // Test post-lock race condition: pre-check sees 0 images, but locked car already has 10 -> cleans up S3 & returns TooManyImages
+        var racedCar = CreateCar(ownerId);
+        for (var i = 0; i < 10; i++) racedCar.AddImage($"cars/already-{i}.jpg");
+        carRepo.ExecuteWithCarLockAsync(
+                freshCar.Id,
+                Arg.Any<Func<Car?, CancellationToken, Task<Result<IReadOnlyList<Listings.Application.DTOs.CarImageDto>>>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Func<Car?, CancellationToken, Task<Result<IReadOnlyList<Listings.Application.DTOs.CarImageDto>>>>>()(racedCar, default));
+        fileStorage.UploadImageAsync(Arg.Any<FileUpload>(), "cars", ImageFormat.Jpeg, 75, Arg.Any<CancellationToken>())
+            .Returns(Result.Success("cars/raced-upload.jpg"));
+
+        using var f5 = new FileUpload(new MemoryStream([3]), "race.jpg", "image/jpeg", 10);
+        var raceLimit = await handler.Handle(new AddCarImagesCommand(freshCar.Id, ownerId, false, [f5]), default);
+        Assert.True(raceLimit.IsFailure);
+        Assert.Equal(ListingsErrors.TooManyImages, raceLimit.Error);
+        await fileStorage.Received(1).DeleteAsync("cars/raced-upload.jpg", Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -206,7 +223,16 @@ public sealed class ListingsTests
         var img2 = car.AddImage("cars/2.jpg");
 
         var carRepo = Substitute.For<ICarRepository>();
-        carRepo.GetByIdAsync(car.Id, true, Arg.Any<CancellationToken>()).Returns(car);
+        carRepo.ExecuteWithCarLockAsync(
+                car.Id,
+                Arg.Any<Func<Car?, CancellationToken, Task<Result>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Func<Car?, CancellationToken, Task<Result>>>()(car, default));
+        carRepo.ExecuteWithCarLockAsync(
+                car.Id,
+                Arg.Any<Func<Car?, CancellationToken, Task<Result<string>>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<Func<Car?, CancellationToken, Task<Result<string>>>>()(car, default));
         var fileStorage = Substitute.For<IFileStorageService>();
         var uow = Substitute.For<IUnitOfWork>();
 
