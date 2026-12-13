@@ -53,6 +53,8 @@ public static class UserEndpoints
         group.MapPut("/me/password", async (
             ChangePasswordRequest request,
             ClaimsPrincipal principal,
+            HttpResponse httpResponse,
+            IHostEnvironment environment,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
@@ -65,6 +67,11 @@ public static class UserEndpoints
             var result = await sender.Send(
                 new ChangePasswordCommand(userId.Value, request.CurrentPassword, request.NewPassword),
                 cancellationToken);
+
+            if (result.IsSuccess)
+            {
+                AuthEndpoints.ClearAuthCookies(httpResponse, environment);
+            }
 
             return result.ToHttpResult();
         });

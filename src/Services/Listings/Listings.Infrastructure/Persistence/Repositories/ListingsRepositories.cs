@@ -77,7 +77,13 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
         if (!string.IsNullOrWhiteSpace(criteria.CarState)) query = query.Where(c => c.CarState == criteria.CarState);
         if (!string.IsNullOrWhiteSpace(criteria.RegistrationCountry)) query = query.Where(c => c.RegistrationCountry == criteria.RegistrationCountry);
         if (!string.IsNullOrWhiteSpace(criteria.SearchText))
-            query = query.Where(c => EF.Functions.ILike(c.Description, $"%{criteria.SearchText.Trim()}%"));
+        {
+            var escaped = criteria.SearchText.Trim()
+                .Replace(@"\", @"\\")
+                .Replace("%", @"\%")
+                .Replace("_", @"\_");
+            query = query.Where(c => EF.Functions.ILike(c.Description, $"%{escaped}%", @"\"));
+        }
 
         if (criteria.GenerationId.HasValue) query = query.Where(c => c.GenerationId == criteria.GenerationId.Value);
         if (criteria.ModelId.HasValue) query = query.Where(c => c.Generation != null && c.Generation.ModelId == criteria.ModelId.Value);

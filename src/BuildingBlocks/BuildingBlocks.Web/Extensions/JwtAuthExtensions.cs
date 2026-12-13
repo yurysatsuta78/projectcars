@@ -20,6 +20,10 @@ public static class JwtAuthExtensions
     {
         var secretKey = configuration["JwtOptions:SecretKey"]
             ?? throw new InvalidOperationException("JwtOptions:SecretKey is not configured.");
+        if (Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            throw new InvalidOperationException("JwtOptions:SecretKey must be at least 32 bytes long for HS256.");
+        }
         var issuer = configuration["JwtOptions:Issuer"];
         var audience = configuration["JwtOptions:Audience"];
 

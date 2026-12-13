@@ -2,6 +2,7 @@ using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Application.Pagination;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain;
+using FluentValidation;
 using Listings.Application.DTOs;
 using Listings.Domain.Enums;
 using Listings.Domain.Errors;
@@ -18,7 +19,7 @@ public sealed class GetCarByIdQueryHandler(
 {
     public async Task<Result<CarDto>> Handle(GetCarByIdQuery request, CancellationToken cancellationToken)
     {
-        var car = await carRepository.GetByIdAsync(request.Id, includeDetails: true, cancellationToken);
+        var car = await carRepository.GetByIdReadOnlyAsync(request.Id, cancellationToken);
         if (car is null)
         {
             return ListingsErrors.CarNotFound;
@@ -29,8 +30,11 @@ public sealed class GetCarByIdQueryHandler(
             return ListingsErrors.CarNotFound;
         }
 
-        await carRepository.IncrementViewsAsync(car.Id, cancellationToken);
-        car.IncrementViews();
+        if (car.Status == CarStatus.Active && car.SellerId != request.ActorUserId && !request.IsAdmin)
+        {
+            await carRepository.IncrementViewsAsync(car.Id, cancellationToken);
+            car.IncrementViews();
+        }
 
         return CarMapper.ToDto(car, urlResolver);
     }
@@ -60,6 +64,55 @@ public sealed class GetMyCarsQueryHandler(
 }
 
 public sealed record SearchCarsQuery(CarSearchCriteria Criteria) : IQuery<PagedResult<CarDto>>;
+
+public sealed class SearchCarsQueryValidator : AbstractValidator<SearchCarsQuery>
+{
+    public SearchCarsQueryValidator()
+    {
+        RuleFor(x => x.Criteria).NotNull();
+        When(x => x.Criteria is not null, () =>
+        {
+            RuleFor(x => x.Criteria.MinPrice).GreaterThanOrEqualTo(0).When(x => x.Criteria.MinPrice.HasValue);
+            RuleFor(x => x.Criteria.MaxPrice).GreaterThanOrEqualTo(0).When(x => x.Criteria.MaxPrice.HasValue);
+            RuleFor(x => x.Criteria.MaxPrice)
+                .GreaterThanOrEqualTo(x => x.Criteria.MinPrice!.Value)
+                .When(x => x.Criteria.MinPrice.HasValue && x.Criteria.MaxPrice.HasValue)
+                .WithMessage("MaxPrice must be greater than or equal to MinPrice.");
+
+            RuleFor(x => x.Criteria.MinEngineVolume).GreaterThanOrEqualTo(0).When(x => x.Criteria.MinEngineVolume.HasValue);
+            RuleFor(x => x.Criteria.MaxEngineVolume).GreaterThanOrEqualTo(0).When(x => x.Criteria.MaxEngineVolume.HasValue);
+            RuleFor(x => x.Criteria.MaxEngineVolume)
+                .GreaterThanOrEqualTo(x => x.Criteria.MinEngineVolume!.Value)
+                .When(x => x.Criteria.MinEngineVolume.HasValue && x.Criteria.MaxEngineVolume.HasValue)
+                .WithMessage("MaxEngineVolume must be greater than or equal to MinEngineVolume.");
+
+            RuleFor(x => x.Criteria.MinEnginePower).GreaterThanOrEqualTo(0).When(x => x.Criteria.MinEnginePower.HasValue);
+            RuleFor(x => x.Criteria.MaxEnginePower).GreaterThanOrEqualTo(0).When(x => x.Criteria.MaxEnginePower.HasValue);
+            RuleFor(x => x.Criteria.MaxEnginePower)
+                .GreaterThanOrEqualTo(x => x.Criteria.MinEnginePower!.Value)
+                .When(x => x.Criteria.MinEnginePower.HasValue && x.Criteria.MaxEnginePower.HasValue)
+                .WithMessage("MaxEnginePower must be greater than or equal to MinEnginePower.");
+
+            RuleFor(x => x.Criteria.MinMileage).GreaterThanOrEqualTo(0).When(x => x.Criteria.MinMileage.HasValue);
+            RuleFor(x => x.Criteria.MaxMileage).GreaterThanOrEqualTo(0).When(x => x.Criteria.MaxMileage.HasValue);
+            RuleFor(x => x.Criteria.MaxMileage)
+                .GreaterThanOrEqualTo(x => x.Criteria.MinMileage!.Value)
+                .When(x => x.Criteria.MinMileage.HasValue && x.Criteria.MaxMileage.HasValue)
+                .WithMessage("MaxMileage must be greater than or equal to MinMileage.");
+
+            RuleFor(x => x.Criteria.MinYear).InclusiveBetween(1900, DateTime.UtcNow.Year + 1).When(x => x.Criteria.MinYear.HasValue);
+            RuleFor(x => x.Criteria.MaxYear).InclusiveBetween(1900, DateTime.UtcNow.Year + 1).When(x => x.Criteria.MaxYear.HasValue);
+            RuleFor(x => x.Criteria.MaxYear)
+                .GreaterThanOrEqualTo(x => x.Criteria.MinYear!.Value)
+                .When(x => x.Criteria.MinYear.HasValue && x.Criteria.MaxYear.HasValue)
+                .WithMessage("MaxYear must be greater than or equal to MinYear.");
+
+            RuleFor(x => x.Criteria.SearchText)
+                .MaximumLength(200)
+                .When(x => !string.IsNullOrEmpty(x.Criteria.SearchText));
+        });
+    }
+}
 
 public sealed class SearchCarsQueryHandler(
     ICarRepository carRepository,

@@ -72,7 +72,9 @@ file sealed class CatalogRedisHealthCheck(Microsoft.Extensions.Caching.Distribut
         }
         catch (Exception ex)
         {
-            return Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("Redis is unreachable.", ex);
+            return Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Degraded(
+                "Redis is unreachable; operating in fail-open mode.",
+                ex);
         }
     }
 }

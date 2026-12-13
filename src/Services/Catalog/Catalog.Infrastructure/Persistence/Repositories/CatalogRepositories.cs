@@ -18,8 +18,13 @@ public sealed class BrandRepository(CatalogDbContext dbContext) : IBrandReposito
             .ThenInclude(m => m.Generations)
             .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
-    public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
-        dbContext.Brands.AnyAsync(b => b.Name == name && (!excludeId.HasValue || b.Id != excludeId.Value), cancellationToken);
+    public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = name.Trim().ToLower();
+        return dbContext.Brands.AnyAsync(
+            b => b.Name.ToLower() == normalized && (!excludeId.HasValue || b.Id != excludeId.Value),
+            cancellationToken);
+    }
 
     public async Task AddAsync(Brand brand, CancellationToken cancellationToken = default) =>
         await dbContext.Brands.AddAsync(brand, cancellationToken);
@@ -48,8 +53,13 @@ public sealed class ModelRepository(CatalogDbContext dbContext) : IModelReposito
             .Include(m => m.Generations)
             .FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 
-    public Task<bool> ExistsByNameAsync(Guid brandId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
-        dbContext.Models.AnyAsync(m => m.BrandId == brandId && m.Name == name && (!excludeId.HasValue || m.Id != excludeId.Value), cancellationToken);
+    public Task<bool> ExistsByNameAsync(Guid brandId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = name.Trim().ToLower();
+        return dbContext.Models.AnyAsync(
+            m => m.BrandId == brandId && m.Name.ToLower() == normalized && (!excludeId.HasValue || m.Id != excludeId.Value),
+            cancellationToken);
+    }
 
     public async Task AddAsync(Model model, CancellationToken cancellationToken = default) =>
         await dbContext.Models.AddAsync(model, cancellationToken);
@@ -76,8 +86,13 @@ public sealed class GenerationRepository(CatalogDbContext dbContext) : IGenerati
             .ThenInclude(m => m!.Brand)
             .FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
 
-    public Task<bool> ExistsByNameAsync(Guid modelId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
-        dbContext.Generations.AnyAsync(g => g.ModelId == modelId && g.Name == name && (!excludeId.HasValue || g.Id != excludeId.Value), cancellationToken);
+    public Task<bool> ExistsByNameAsync(Guid modelId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = name.Trim().ToLower();
+        return dbContext.Generations.AnyAsync(
+            g => g.ModelId == modelId && g.Name.ToLower() == normalized && (!excludeId.HasValue || g.Id != excludeId.Value),
+            cancellationToken);
+    }
 
     public async Task AddAsync(Generation generation, CancellationToken cancellationToken = default) =>
         await dbContext.Generations.AddAsync(generation, cancellationToken);
@@ -93,8 +108,13 @@ public sealed class RegionRepository(CatalogDbContext dbContext) : IRegionReposi
     public Task<Region?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         dbContext.Regions.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-    public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
-        dbContext.Regions.AnyAsync(r => r.Name == name && (!excludeId.HasValue || r.Id != excludeId.Value), cancellationToken);
+    public Task<bool> ExistsByNameAsync(string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = name.Trim().ToLower();
+        return dbContext.Regions.AnyAsync(
+            r => r.Name.ToLower() == normalized && (!excludeId.HasValue || r.Id != excludeId.Value),
+            cancellationToken);
+    }
 
     public async Task AddAsync(Region region, CancellationToken cancellationToken = default) =>
         await dbContext.Regions.AddAsync(region, cancellationToken);
@@ -118,8 +138,13 @@ public sealed class CityRepository(CatalogDbContext dbContext) : ICityRepository
     public Task<City?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         dbContext.Cities.Include(c => c.Region).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public Task<bool> ExistsByNameAsync(Guid regionId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default) =>
-        dbContext.Cities.AnyAsync(c => c.RegionId == regionId && c.Name == name && (!excludeId.HasValue || c.Id != excludeId.Value), cancellationToken);
+    public Task<bool> ExistsByNameAsync(Guid regionId, string name, Guid? excludeId = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = name.Trim().ToLower();
+        return dbContext.Cities.AnyAsync(
+            c => c.RegionId == regionId && c.Name.ToLower() == normalized && (!excludeId.HasValue || c.Id != excludeId.Value),
+            cancellationToken);
+    }
 
     public async Task AddAsync(City city, CancellationToken cancellationToken = default) =>
         await dbContext.Cities.AddAsync(city, cancellationToken);

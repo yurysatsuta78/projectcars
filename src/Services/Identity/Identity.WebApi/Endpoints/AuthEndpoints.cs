@@ -61,6 +61,7 @@ public static class AuthEndpoints
 
             if (result.IsFailure)
             {
+                ClearAuthCookies(httpResponse, environment);
                 return result.ToHttpResult();
             }
 
@@ -79,15 +80,19 @@ public static class AuthEndpoints
             var refreshToken = httpRequest.Cookies[JwtAuthExtensions.RefreshTokenCookieName];
             await sender.Send(new LogoutCommand(refreshToken), cancellationToken);
 
-            var deleteOptions = CreateCookieOptions(environment);
-            httpResponse.Cookies.Delete(JwtAuthExtensions.AccessTokenCookieName, deleteOptions);
-            httpResponse.Cookies.Delete(JwtAuthExtensions.RefreshTokenCookieName, deleteOptions);
-
+            ClearAuthCookies(httpResponse, environment);
             return Results.NoContent();
         })
         .AllowAnonymous();
 
         return app;
+    }
+
+    internal static void ClearAuthCookies(HttpResponse response, IHostEnvironment environment)
+    {
+        var deleteOptions = CreateCookieOptions(environment);
+        response.Cookies.Delete(JwtAuthExtensions.AccessTokenCookieName, deleteOptions);
+        response.Cookies.Delete(JwtAuthExtensions.RefreshTokenCookieName, deleteOptions);
     }
 
     private static CookieOptions CreateCookieOptions(IHostEnvironment environment, DateTime? expiresAtUtc = null)

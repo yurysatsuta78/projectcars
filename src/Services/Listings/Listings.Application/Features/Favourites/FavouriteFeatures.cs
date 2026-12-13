@@ -3,6 +3,7 @@ using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain;
 using Listings.Application.DTOs;
 using Listings.Domain.Entities;
+using Listings.Domain.Enums;
 using Listings.Domain.Errors;
 using Listings.Domain.Repositories;
 
@@ -19,7 +20,7 @@ public sealed class AddFavouriteCommandHandler(
     public async Task<Result> Handle(AddFavouriteCommand request, CancellationToken cancellationToken)
     {
         var car = await carRepository.GetByIdAsync(request.CarId, includeDetails: false, cancellationToken);
-        if (car is null)
+        if (car is null || car.Status != CarStatus.Active)
         {
             return ListingsErrors.CarNotFound;
         }
