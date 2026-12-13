@@ -230,7 +230,7 @@ public sealed class AddCarImagesCommandHandler(
         AddCarImagesCommand request,
         CancellationToken cancellationToken)
     {
-        var car = await carRepository.GetByIdAsync(request.CarId, includeDetails: true, cancellationToken);
+        var car = await carRepository.GetByIdReadOnlyAsync(request.CarId, cancellationToken);
         if (car is null)
         {
             return ListingsErrors.CarNotFound;
@@ -254,33 +254,65 @@ public sealed class AddCarImagesCommandHandler(
                 var uploadResult = await fileStorage.UploadImageAsync(file, "cars", ImageFormat.Jpeg, 75, cancellationToken);
                 if (uploadResult.IsFailure)
                 {
-                    foreach (var url in uploadedUrls)
-                    {
-                        await fileStorage.DeleteAsync(url, cancellationToken);
-                    }
-
+                    await CleanupUploadedAsync(uploadedUrls, cancellationToken);
                     return uploadResult.Error;
                 }
 
                 uploadedUrls.Add(uploadResult.Value);
-                car.AddImage(uploadResult.Value);
             }
 
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            var lockResult = await carRepository.ExecuteWithCarLockAsync<Result<IReadOnlyList<CarImageDto>>>(
+                request.CarId,
+                async (lockedCar, ct) =>
+                {
+                    if (lockedCar is null)
+                    {
+                        return ListingsErrors.CarNotFound;
+                    }
 
-            return car.Images
-                .OrderBy(i => i.SortOrder)
-                .Select(i => new CarImageDto(i.Id, urlResolver.Resolve(i.ImageUrl) ?? i.ImageUrl, i.SortOrder, i.IsMain))
-                .ToArray();
+                    if (lockedCar.SellerId != request.ActorUserId && !request.IsAdmin)
+                    {
+                        return ListingsErrors.Forbidden;
+                    }
+
+                    if (lockedCar.Images.Count + uploadedUrls.Count > 10)
+                    {
+                        return ListingsErrors.TooManyImages;
+                    }
+
+                    foreach (var url in uploadedUrls)
+                    {
+                        lockedCar.AddImage(url);
+                    }
+
+                    await unitOfWork.SaveChangesAsync(ct);
+
+                    return lockedCar.Images
+                        .OrderBy(i => i.SortOrder)
+                        .Select(i => new CarImageDto(i.Id, urlResolver.Resolve(i.ImageUrl) ?? i.ImageUrl, i.SortOrder, i.IsMain))
+                        .ToArray();
+                },
+                cancellationToken);
+
+            if (lockResult.IsFailure)
+            {
+                await CleanupUploadedAsync(uploadedUrls, cancellationToken);
+            }
+
+            return lockResult;
         }
         catch
         {
-            foreach (var url in uploadedUrls)
-            {
-                await fileStorage.DeleteAsync(url, cancellationToken);
-            }
-
+            await CleanupUploadedAsync(uploadedUrls, cancellationToken);
             throw;
+        }
+    }
+
+    private async Task CleanupUploadedAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken)
+    {
+        foreach (var url in urls)
+        {
+            await fileStorage.DeleteAsync(url, cancellationToken);
         }
     }
 }
@@ -295,26 +327,37 @@ public sealed class RemoveCarImageCommandHandler(
 {
     public async Task<Result> Handle(RemoveCarImageCommand request, CancellationToken cancellationToken)
     {
-        var car = await carRepository.GetByIdAsync(request.CarId, includeDetails: true, cancellationToken);
-        if (car is null)
+        var outcome = await carRepository.ExecuteWithCarLockAsync<Result<string>>(
+            request.CarId,
+            async (car, ct) =>
+            {
+                if (car is null)
+                {
+                    return ListingsErrors.CarNotFound;
+                }
+
+                if (car.SellerId != request.ActorUserId && !request.IsAdmin)
+                {
+                    return ListingsErrors.Forbidden;
+                }
+
+                var removed = car.RemoveImage(request.ImageId);
+                if (removed is null)
+                {
+                    return ListingsErrors.ImageNotFound;
+                }
+
+                await unitOfWork.SaveChangesAsync(ct);
+                return removed.ImageUrl;
+            },
+            cancellationToken);
+
+        if (outcome.IsFailure)
         {
-            return ListingsErrors.CarNotFound;
+            return outcome.Error;
         }
 
-        if (car.SellerId != request.ActorUserId && !request.IsAdmin)
-        {
-            return ListingsErrors.Forbidden;
-        }
-
-        var removed = car.RemoveImage(request.ImageId);
-        if (removed is null)
-        {
-            return ListingsErrors.ImageNotFound;
-        }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        await fileStorage.DeleteAsync(removed.ImageUrl, cancellationToken);
-
+        await fileStorage.DeleteAsync(outcome.Value, cancellationToken);
         return Result.Success();
     }
 }
@@ -328,24 +371,29 @@ public sealed class SetMainCarImageCommandHandler(
 {
     public async Task<Result> Handle(SetMainCarImageCommand request, CancellationToken cancellationToken)
     {
-        var car = await carRepository.GetByIdAsync(request.CarId, includeDetails: true, cancellationToken);
-        if (car is null)
-        {
-            return ListingsErrors.CarNotFound;
-        }
+        return await carRepository.ExecuteWithCarLockAsync<Result>(
+            request.CarId,
+            async (car, ct) =>
+            {
+                if (car is null)
+                {
+                    return ListingsErrors.CarNotFound;
+                }
 
-        if (car.SellerId != request.ActorUserId && !request.IsAdmin)
-        {
-            return ListingsErrors.Forbidden;
-        }
+                if (car.SellerId != request.ActorUserId && !request.IsAdmin)
+                {
+                    return ListingsErrors.Forbidden;
+                }
 
-        var result = car.SetMainImage(request.ImageId);
-        if (result.IsFailure)
-        {
-            return result;
-        }
+                var result = car.SetMainImage(request.ImageId);
+                if (result.IsFailure)
+                {
+                    return result;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+                await unitOfWork.SaveChangesAsync(ct);
+                return Result.Success();
+            },
+            cancellationToken);
     }
 }

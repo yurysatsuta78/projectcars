@@ -1,0 +1,94 @@
+{
+  "info": {
+    "_postman_id": "load-perf-2026-projectcars",
+    "name": "ProjectCars API — Performance & Load Collection (Postman Runner)",
+    "description": "Import this collection into Postman Desktop -> Run -> Performance tab to simulate multiple Virtual Users (VUs) against public read/search endpoints and observe throughput, latency percentiles, and Gateway 429 rate-limit thresholds.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET /api/v1/brands (Redis Cached)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK or 429 Rate Limited (never 5xx)', () => pm.expect([200, 429]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/brands"
+      }
+    },
+    {
+      "name": "GET /api/v1/regions (Redis Cached)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK or 429 Rate Limited (never 5xx)', () => pm.expect([200, 429]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/regions"
+      }
+    },
+    {
+      "name": "GET /api/v1/cars/count",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK or 429 Rate Limited (never 5xx)', () => pm.expect([200, 429]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/cars/count"
+      }
+    },
+    {
+      "name": "POST /api/v1/cars/search (Paginated Filter)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK or 429 Rate Limited (never 5xx)', () => pm.expect([200, 429]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"page\":1,\"pageSize\":20,\"sortBy\":0}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/v1/cars/search"
+      }
+    }
+  ]
+}
