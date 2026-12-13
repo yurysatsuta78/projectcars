@@ -10,6 +10,7 @@ public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
     {
         builder.ToTable("brands");
         builder.HasKey(b => b.Id);
+        builder.Property(b => b.Id).ValueGeneratedNever();
         builder.Property(b => b.Name).IsRequired().HasMaxLength(100);
         builder.HasIndex(b => b.Name).IsUnique();
         builder.Property(b => b.ImageUrl).HasMaxLength(500);
@@ -25,6 +26,7 @@ public sealed class ModelConfiguration : IEntityTypeConfiguration<Model>
     {
         builder.ToTable("models");
         builder.HasKey(m => m.Id);
+        builder.Property(m => m.Id).ValueGeneratedNever();
         builder.Property(m => m.Name).IsRequired().HasMaxLength(100);
         builder.HasIndex(m => new { m.BrandId, m.Name }).IsUnique();
         builder.HasMany(m => m.Generations).WithOne(g => g.Model).HasForeignKey(g => g.ModelId).OnDelete(DeleteBehavior.Cascade);
@@ -39,6 +41,7 @@ public sealed class GenerationConfiguration : IEntityTypeConfiguration<Generatio
     {
         builder.ToTable("generations");
         builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id).ValueGeneratedNever();
         builder.Property(g => g.Name).IsRequired().HasMaxLength(50);
         builder.Property(g => g.Restyling).IsRequired();
         builder.Property(g => g.StartYear).IsRequired();
@@ -55,6 +58,7 @@ public sealed class RegionConfiguration : IEntityTypeConfiguration<Region>
     {
         builder.ToTable("regions");
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
         builder.Property(r => r.Name).IsRequired().HasMaxLength(80);
         builder.HasIndex(r => r.Name).IsUnique();
         builder.HasMany(r => r.Cities).WithOne(c => c.Region).HasForeignKey(c => c.RegionId).OnDelete(DeleteBehavior.Cascade);
@@ -69,6 +73,7 @@ public sealed class CityConfiguration : IEntityTypeConfiguration<City>
     {
         builder.ToTable("cities");
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.Name).IsRequired().HasMaxLength(80);
         builder.HasIndex(c => new { c.RegionId, c.Name }).IsUnique();
         builder.Ignore(c => c.DomainEvents);

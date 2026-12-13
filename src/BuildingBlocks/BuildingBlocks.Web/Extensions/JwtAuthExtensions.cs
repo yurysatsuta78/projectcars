@@ -47,7 +47,9 @@ public static class JwtAuthExtensions
                 {
                     OnMessageReceived = context =>
                     {
-                        if (string.IsNullOrEmpty(context.Token) &&
+                        var authHeader = context.Request.Headers.Authorization.ToString();
+                        if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+                            string.IsNullOrEmpty(context.Token) &&
                             context.Request.Cookies.TryGetValue(AccessTokenCookieName, out var cookieToken))
                         {
                             context.Token = cookieToken;
