@@ -25,7 +25,6 @@ namespace Listings.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Listings.Domain.Entities.Car", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("BodyType")
@@ -135,7 +134,6 @@ namespace Listings.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Listings.Domain.Entities.CarImage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("CarId")
@@ -162,7 +160,6 @@ namespace Listings.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Listings.Domain.Entities.CityReplica", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("CityName")
@@ -191,7 +188,6 @@ namespace Listings.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Listings.Domain.Entities.GenerationReplica", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("BrandId")
@@ -236,7 +232,6 @@ namespace Listings.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Listings.Domain.Entities.SellerReplica", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")

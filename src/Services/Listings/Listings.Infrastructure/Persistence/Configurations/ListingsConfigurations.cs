@@ -10,6 +10,7 @@ public sealed class CarConfiguration : IEntityTypeConfiguration<Car>
     {
         builder.ToTable("cars");
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
 
         builder.Property(c => c.Price).HasPrecision(18, 2).IsRequired();
         builder.Property(c => c.EngineVolume).IsRequired();
@@ -92,6 +93,7 @@ public sealed class CarImageConfiguration : IEntityTypeConfiguration<CarImage>
     {
         builder.ToTable("car_images");
         builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.ImageUrl).IsRequired().HasMaxLength(500);
         builder.Ignore(i => i.DomainEvents);
     }
@@ -119,6 +121,7 @@ public sealed class ReferenceReplicaConfigurations :
     {
         builder.ToTable("generation_replicas");
         builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id).ValueGeneratedNever();
         builder.Property(g => g.GenerationName).IsRequired().HasMaxLength(50);
         builder.Property(g => g.ModelName).IsRequired().HasMaxLength(100);
         builder.Property(g => g.BrandName).IsRequired().HasMaxLength(100);
@@ -130,6 +133,7 @@ public sealed class ReferenceReplicaConfigurations :
     {
         builder.ToTable("city_replicas");
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.CityName).IsRequired().HasMaxLength(80);
         builder.Property(c => c.RegionName).IsRequired().HasMaxLength(80);
         builder.HasIndex(c => c.RegionId);
@@ -139,6 +143,7 @@ public sealed class ReferenceReplicaConfigurations :
     {
         builder.ToTable("seller_replicas");
         builder.HasKey(s => s.Id);
+        builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Name).IsRequired().HasMaxLength(50);
         builder.Property(s => s.Surname).IsRequired().HasMaxLength(50);
         builder.Property(s => s.PhoneNumber).IsRequired().HasMaxLength(20);

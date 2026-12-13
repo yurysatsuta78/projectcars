@@ -11,6 +11,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.ToTable("users");
         builder.HasKey(u => u.Id);
+        builder.Property(u => u.Id).ValueGeneratedNever();
 
         builder.Property(u => u.Name).IsRequired().HasMaxLength(50);
         builder.Property(u => u.Surname).IsRequired().HasMaxLength(50);
@@ -54,6 +55,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
     {
         builder.ToTable("refresh_tokens");
         builder.HasKey(t => t.Id);
+        builder.Property(t => t.Id).ValueGeneratedNever();
 
         builder.Property(t => t.Token).IsRequired().HasMaxLength(256);
         builder.HasIndex(t => t.Token).IsUnique();
