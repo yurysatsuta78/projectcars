@@ -13,12 +13,12 @@ public static class FavouritesEndpoints
             .WithTags("Favourites")
             .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
 
-        group.MapGet("/", async (ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        group.MapGet("/", async (int? page, int? pageSize, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
         {
             var userId = principal.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
-            return (await sender.Send(new GetUserFavouritesQuery(userId.Value), ct)).ToHttpResult();
+            return (await sender.Send(new GetUserFavouritesQuery(userId.Value, page ?? 1, pageSize ?? 20), ct)).ToHttpResult();
         });
 
         group.MapPost("/{carId:guid}", async (Guid carId, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>

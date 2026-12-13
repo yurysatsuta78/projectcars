@@ -25,7 +25,10 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-    await db.Database.MigrateAsync();
+    if (app.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
+    {
+        await db.Database.MigrateAsync();
+    }
 
     var hasher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IPasswordHasher>();
     var publisher = scope.ServiceProvider.GetRequiredService<Identity.Application.Abstractions.IEventPublisher>();

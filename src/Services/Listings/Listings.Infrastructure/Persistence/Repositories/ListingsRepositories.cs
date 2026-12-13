@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain;
 using Listings.Domain.Entities;
 using Listings.Domain.Enums;
 using Listings.Domain.Repositories;
@@ -33,17 +34,31 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default) =>
-        await dbContext.Cars
+    public async Task<(IReadOnlyList<Car> Items, int TotalCount)> GetBySellerIdAsync(
+        Guid sellerId,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Cars
             .AsNoTracking()
-            .Where(c => c.SellerId == sellerId)
+            .Where(c => c.SellerId == sellerId);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
             .Include(c => c.Images)
             .Include(c => c.Generation)
             .Include(c => c.City)
             .Include(c => c.Seller)
             .AsSplitQuery()
             .OrderByDescending(c => c.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
 
     public Task<int> CountActiveAsync(CancellationToken cancellationToken = default) =>
         dbContext.Cars.CountAsync(c => c.Status == CarStatus.Active, cancellationToken);
@@ -182,7 +197,7 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
     public async Task<TResult> ExecuteWithCarLockAsync<TResult>(
         Guid carId,
         Func<Car?, CancellationToken, Task<TResult>> action,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) where TResult : Result
     {
         await using var tx = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.Database.ExecuteSqlInterpolatedAsync(
@@ -196,7 +211,16 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
             .FirstOrDefaultAsync(c => c.Id == carId, cancellationToken);
 
         var result = await action(car, cancellationToken);
-        await tx.CommitAsync(cancellationToken);
+        if (result.IsSuccess)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        else
+        {
+            await tx.RollbackAsync(cancellationToken);
+        }
+
         return result;
     }
 
@@ -214,11 +238,19 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
     public Task<UserFavouriteCar?> GetAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default) =>
         dbContext.FavouriteCars.FirstOrDefaultAsync(f => f.UserId == userId && f.CarId == carId, cancellationToken);
 
-    public async Task<IReadOnlyList<Car>> GetUserFavouritesAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<Car> Items, int TotalCount)> GetUserFavouritesAsync(
+        Guid userId,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
-        var favourites = await dbContext.FavouriteCars
+        var query = dbContext.FavouriteCars
             .AsNoTracking()
-            .Where(f => f.UserId == userId && f.Car != null && f.Car.Status == CarStatus.Active)
+            .Where(f => f.UserId == userId && f.Car != null && f.Car.Status == CarStatus.Active);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var favourites = await query
             .Include(f => f.Car!)
                 .ThenInclude(c => c.Images)
             .Include(f => f.Car!)
@@ -229,9 +261,11 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
                 .ThenInclude(c => c.Seller)
             .AsSplitQuery()
             .OrderByDescending(f => f.AddedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        return favourites.Select(f => f.Car!).ToList();
+        return (favourites.Select(f => f.Car!).ToList(), totalCount);
     }
 
     public async Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default) =>

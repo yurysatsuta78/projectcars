@@ -162,9 +162,8 @@ public sealed class ListingsTests
         carRepo.GetByIdReadOnlyAsync(car.Id, Arg.Any<CancellationToken>()).Returns(car);
         var fileStorage = Substitute.For<IFileStorageService>();
         var urlResolver = Substitute.For<IFileUrlResolver>();
-        var uow = Substitute.For<IUnitOfWork>();
 
-        var handler = new AddCarImagesCommandHandler(carRepo, fileStorage, urlResolver, uow);
+        var handler = new AddCarImagesCommandHandler(carRepo, fileStorage, urlResolver);
 
         // 9 existing + 2 new = 11 > 10 -> TooManyImages
         using var f1 = new FileUpload(new MemoryStream([1]), "a.jpg", "image/jpeg", 10);
@@ -194,7 +193,6 @@ public sealed class ListingsTests
         Assert.True(partialFail.IsFailure);
         Assert.Equal("Storage.InvalidImage", partialFail.Error.Code);
         await fileStorage.Received(1).DeleteAsync("cars/uploaded-1.jpg", Arg.Any<CancellationToken>());
-        await uow.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 
         // Test post-lock race condition: pre-check sees 0 images, but locked car already has 10 -> cleans up S3 & returns TooManyImages
         var racedCar = CreateCar(ownerId);
@@ -234,9 +232,8 @@ public sealed class ListingsTests
                 Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Func<Car?, CancellationToken, Task<Result<string>>>>()(car, default));
         var fileStorage = Substitute.For<IFileStorageService>();
-        var uow = Substitute.For<IUnitOfWork>();
 
-        var setMainHandler = new SetMainCarImageCommandHandler(carRepo, uow);
+        var setMainHandler = new SetMainCarImageCommandHandler(carRepo);
         Assert.Equal(ListingsErrors.Forbidden,
             (await setMainHandler.Handle(new SetMainCarImageCommand(car.Id, img2.Id, Guid.NewGuid(), false), default)).Error);
         Assert.Equal(ListingsErrors.ImageNotFound,
@@ -244,7 +241,7 @@ public sealed class ListingsTests
         Assert.True((await setMainHandler.Handle(new SetMainCarImageCommand(car.Id, img2.Id, ownerId, false), default)).IsSuccess);
         Assert.True(img2.IsMain);
 
-        var removeHandler = new RemoveCarImageCommandHandler(carRepo, fileStorage, uow);
+        var removeHandler = new RemoveCarImageCommandHandler(carRepo, fileStorage);
         Assert.Equal(ListingsErrors.Forbidden,
             (await removeHandler.Handle(new RemoveCarImageCommand(car.Id, img1.Id, Guid.NewGuid(), false), default)).Error);
         Assert.Equal(ListingsErrors.ImageNotFound,
@@ -419,15 +416,16 @@ public sealed class ListingsTests
         Assert.True((await removeHandler.Handle(new RemoveFavouriteCommand(userId, car.Id), default)).IsSuccess);
         favRepo.Received(1).Remove(fav);
 
-        // GetUserFavourites resolves image URLs
-        favRepo.GetUserFavouritesAsync(userId, Arg.Any<CancellationToken>()).Returns([car]);
+        // GetUserFavourites returns PagedResult with resolved image URLs
+        favRepo.GetUserFavouritesAsync(userId, 1, 20, Arg.Any<CancellationToken>()).Returns(([car], 1));
         var urlResolver = Substitute.For<IFileUrlResolver>();
         urlResolver.Resolve("cars/fav.jpg").Returns("http://cdn/projectcars/cars/fav.jpg");
 
         var queryHandler = new GetUserFavouritesQueryHandler(favRepo, urlResolver);
-        var list = await queryHandler.Handle(new GetUserFavouritesQuery(userId), default);
-        Assert.True(list.IsSuccess);
-        Assert.Single(list.Value);
-        Assert.Equal("http://cdn/projectcars/cars/fav.jpg", list.Value[0].Images[0].ImageUrl);
+        var paged = await queryHandler.Handle(new GetUserFavouritesQuery(userId), default);
+        Assert.True(paged.IsSuccess);
+        Assert.Equal(1, paged.Value.TotalCount);
+        Assert.Single(paged.Value.Items);
+        Assert.Equal("http://cdn/projectcars/cars/fav.jpg", paged.Value.Items[0].Images[0].ImageUrl);
     }
 }

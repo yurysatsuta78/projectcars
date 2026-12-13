@@ -44,9 +44,13 @@ public static class DependencyInjection
             });
             cfg.UsingRabbitMq((context, busCfg) =>
             {
-                var host = configuration["RabbitMq:Host"] ?? "rabbitmq";
-                var user = configuration["RabbitMq:Username"] ?? "guest";
-                var pass = configuration["RabbitMq:Password"] ?? "guest";
+                var host = configuration["RabbitMq:Host"];
+                var user = configuration["RabbitMq:Username"];
+                var pass = configuration["RabbitMq:Password"];
+                if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(pass))
+                {
+                    throw new InvalidOperationException("RabbitMq:Host, RabbitMq:Username, and RabbitMq:Password must be configured.");
+                }
 
                 busCfg.Host(host, "/", h =>
                 {

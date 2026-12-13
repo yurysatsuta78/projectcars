@@ -55,6 +55,7 @@ public static class UserEndpoints
             ClaimsPrincipal principal,
             HttpResponse httpResponse,
             IHostEnvironment environment,
+            IConfiguration configuration,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
@@ -70,7 +71,7 @@ public static class UserEndpoints
 
             if (result.IsSuccess)
             {
-                AuthEndpoints.ClearAuthCookies(httpResponse, environment);
+                AuthEndpoints.ClearAuthCookies(httpResponse, environment, configuration);
             }
 
             return result.ToHttpResult();

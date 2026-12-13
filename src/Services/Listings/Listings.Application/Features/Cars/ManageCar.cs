@@ -222,8 +222,7 @@ public sealed class AddCarImagesCommandValidator : AbstractValidator<AddCarImage
 public sealed class AddCarImagesCommandHandler(
     ICarRepository carRepository,
     IFileStorageService fileStorage,
-    IFileUrlResolver urlResolver,
-    IUnitOfWork unitOfWork)
+    IFileUrlResolver urlResolver)
     : ICommandHandler<AddCarImagesCommand, IReadOnlyList<CarImageDto>>
 {
     public async Task<Result<IReadOnlyList<CarImageDto>>> Handle(
@@ -263,21 +262,21 @@ public sealed class AddCarImagesCommandHandler(
 
             var lockResult = await carRepository.ExecuteWithCarLockAsync<Result<IReadOnlyList<CarImageDto>>>(
                 request.CarId,
-                async (lockedCar, ct) =>
+                (lockedCar, _) =>
                 {
                     if (lockedCar is null)
                     {
-                        return ListingsErrors.CarNotFound;
+                        return Task.FromResult<Result<IReadOnlyList<CarImageDto>>>(ListingsErrors.CarNotFound);
                     }
 
                     if (lockedCar.SellerId != request.ActorUserId && !request.IsAdmin)
                     {
-                        return ListingsErrors.Forbidden;
+                        return Task.FromResult<Result<IReadOnlyList<CarImageDto>>>(ListingsErrors.Forbidden);
                     }
 
                     if (lockedCar.Images.Count + uploadedUrls.Count > 10)
                     {
-                        return ListingsErrors.TooManyImages;
+                        return Task.FromResult<Result<IReadOnlyList<CarImageDto>>>(ListingsErrors.TooManyImages);
                     }
 
                     foreach (var url in uploadedUrls)
@@ -285,12 +284,12 @@ public sealed class AddCarImagesCommandHandler(
                         lockedCar.AddImage(url);
                     }
 
-                    await unitOfWork.SaveChangesAsync(ct);
-
-                    return lockedCar.Images
+                    IReadOnlyList<CarImageDto> dtos = lockedCar.Images
                         .OrderBy(i => i.SortOrder)
                         .Select(i => new CarImageDto(i.Id, urlResolver.Resolve(i.ImageUrl) ?? i.ImageUrl, i.SortOrder, i.IsMain))
                         .ToArray();
+
+                    return Task.FromResult(Result.Success(dtos));
                 },
                 cancellationToken);
 
@@ -321,34 +320,32 @@ public sealed record RemoveCarImageCommand(Guid CarId, Guid ImageId, Guid ActorU
 
 public sealed class RemoveCarImageCommandHandler(
     ICarRepository carRepository,
-    IFileStorageService fileStorage,
-    IUnitOfWork unitOfWork)
+    IFileStorageService fileStorage)
     : ICommandHandler<RemoveCarImageCommand>
 {
     public async Task<Result> Handle(RemoveCarImageCommand request, CancellationToken cancellationToken)
     {
         var outcome = await carRepository.ExecuteWithCarLockAsync<Result<string>>(
             request.CarId,
-            async (car, ct) =>
+            (car, _) =>
             {
                 if (car is null)
                 {
-                    return ListingsErrors.CarNotFound;
+                    return Task.FromResult<Result<string>>(ListingsErrors.CarNotFound);
                 }
 
                 if (car.SellerId != request.ActorUserId && !request.IsAdmin)
                 {
-                    return ListingsErrors.Forbidden;
+                    return Task.FromResult<Result<string>>(ListingsErrors.Forbidden);
                 }
 
                 var removed = car.RemoveImage(request.ImageId);
                 if (removed is null)
                 {
-                    return ListingsErrors.ImageNotFound;
+                    return Task.FromResult<Result<string>>(ListingsErrors.ImageNotFound);
                 }
 
-                await unitOfWork.SaveChangesAsync(ct);
-                return removed.ImageUrl;
+                return Task.FromResult(Result.Success(removed.ImageUrl));
             },
             cancellationToken);
 
@@ -365,34 +362,26 @@ public sealed class RemoveCarImageCommandHandler(
 public sealed record SetMainCarImageCommand(Guid CarId, Guid ImageId, Guid ActorUserId, bool IsAdmin) : ICommand;
 
 public sealed class SetMainCarImageCommandHandler(
-    ICarRepository carRepository,
-    IUnitOfWork unitOfWork)
+    ICarRepository carRepository)
     : ICommandHandler<SetMainCarImageCommand>
 {
     public async Task<Result> Handle(SetMainCarImageCommand request, CancellationToken cancellationToken)
     {
         return await carRepository.ExecuteWithCarLockAsync<Result>(
             request.CarId,
-            async (car, ct) =>
+            (car, _) =>
             {
                 if (car is null)
                 {
-                    return ListingsErrors.CarNotFound;
+                    return Task.FromResult(Result.Failure(ListingsErrors.CarNotFound));
                 }
 
                 if (car.SellerId != request.ActorUserId && !request.IsAdmin)
                 {
-                    return ListingsErrors.Forbidden;
+                    return Task.FromResult(Result.Failure(ListingsErrors.Forbidden));
                 }
 
-                var result = car.SetMainImage(request.ImageId);
-                if (result.IsFailure)
-                {
-                    return result;
-                }
-
-                await unitOfWork.SaveChangesAsync(ct);
-                return Result.Success();
+                return Task.FromResult(car.SetMainImage(request.ImageId));
             },
             cancellationToken);
     }

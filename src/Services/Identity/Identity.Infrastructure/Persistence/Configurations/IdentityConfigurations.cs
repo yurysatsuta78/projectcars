@@ -61,6 +61,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.HasIndex(t => t.Token).IsUnique();
         builder.Property(t => t.CreatedAtUtc).IsRequired();
         builder.Property(t => t.ExpiresAtUtc).IsRequired();
+        builder.HasIndex(t => t.ExpiresAtUtc);
 
         builder.HasOne<User>()
             .WithMany()

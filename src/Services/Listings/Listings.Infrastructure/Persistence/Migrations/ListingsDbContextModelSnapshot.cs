@@ -118,11 +118,15 @@ namespace Listings.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CityId");
 
-                    b.HasIndex("CreatedAtUtc");
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_cars_active_created_at")
+                        .HasFilter("\"Status\" = 0");
 
                     b.HasIndex("GenerationId");
 
-                    b.HasIndex("Price");
+                    b.HasIndex("Price")
+                        .HasDatabaseName("ix_cars_active_price")
+                        .HasFilter("\"Status\" = 0");
 
                     b.HasIndex("SellerId");
 

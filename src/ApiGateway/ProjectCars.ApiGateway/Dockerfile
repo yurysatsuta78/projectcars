@@ -1,10 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY src/ApiGateway/ProjectCars.ApiGateway/ProjectCars.ApiGateway.csproj src/ApiGateway/ProjectCars.ApiGateway/
-RUN dotnet restore src/ApiGateway/ProjectCars.ApiGateway/ProjectCars.ApiGateway.csproj
-
+COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/ApiGateway/ src/ApiGateway/
+RUN dotnet restore src/ApiGateway/ProjectCars.ApiGateway/ProjectCars.ApiGateway.csproj
 RUN dotnet publish src/ApiGateway/ProjectCars.ApiGateway/ProjectCars.ApiGateway.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

@@ -2164,7 +2164,7 @@
                                   {
                                       "request":  {
                                                       "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/v1/cars/my",
+                                                      "url":  "{{baseUrl}}/api/v1/cars/my?page=1\u0026pageSize=10",
                                                       "header":  [
                                                                      {
                                                                          "key":  "Accept",
@@ -2176,13 +2176,13 @@
                                                                      }
                                                                  ]
                                                   },
-                                      "name":  "Positive: Seller gets My Cars",
+                                      "name":  "Positive: Seller gets My Cars (paginated)",
                                       "event":  [
                                                     {
                                                         "script":  {
                                                                        "exec":  [
                                                                                     "pm.test(\u0027Status code is 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "pm.test(\u0027Contains created car\u0027, () =\u003e pm.expect(pm.response.json().some(c =\u003e c.id === pm.environment.get(\u0027carId\u0027))).to.be.true);"
+                                                                                    "pm.test(\u0027Contains created car\u0027, () =\u003e pm.expect(pm.response.json().items.some(c =\u003e c.id === pm.environment.get(\u0027carId\u0027))).to.be.true);"
                                                                                 ],
                                                                        "type":  "text/javascript"
                                                                    },
@@ -2417,7 +2417,7 @@
                                   {
                                       "request":  {
                                                       "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/v1/favourites",
+                                                      "url":  "{{baseUrl}}/api/v1/favourites?page=1\u0026pageSize=10",
                                                       "header":  [
                                                                      {
                                                                          "key":  "Accept",
@@ -2429,13 +2429,13 @@
                                                                      }
                                                                  ]
                                                   },
-                                      "name":  "Positive: Buyer lists favourites (resolved URLs)",
+                                      "name":  "Positive: Buyer lists favourites (paginated, resolved URLs)",
                                       "event":  [
                                                     {
                                                         "script":  {
                                                                        "exec":  [
                                                                                     "pm.test(\u0027Status code is 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const f = pm.response.json(); pm.expect(f.length).to.eql(1); pm.expect(f[0].images[0].imageUrl).to.match(/^https?:\\/\\//);"
+                                                                                    "const f = pm.response.json(); pm.expect(f.totalCount).to.eql(1); pm.expect(f.items.length).to.eql(1); pm.expect(f.items[0].images[0].imageUrl).to.match(/^https?:\\/\\//);"
                                                                                 ],
                                                                        "type":  "text/javascript"
                                                                    },

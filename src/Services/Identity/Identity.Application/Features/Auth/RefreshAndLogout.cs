@@ -28,8 +28,20 @@ public sealed class RefreshSessionCommandHandler(
 
         var tokenHash = jwtProvider.HashRefreshToken(request.RefreshToken);
         var existingToken = await refreshTokenRepository.GetByTokenAsync(tokenHash, cancellationToken);
-        if (existingToken is null || !existingToken.IsActive)
+        if (existingToken is null)
         {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        if (!existingToken.IsActive)
+        {
+            // Reuse detection: an already-revoked but unexpired token indicates possible session theft.
+            if (existingToken.RevokedAtUtc is not null && existingToken.ExpiresAtUtc > DateTime.UtcNow)
+            {
+                await refreshTokenRepository.RevokeAllForUserAsync(existingToken.UserId, cancellationToken);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
             return IdentityErrors.InvalidRefreshToken;
         }
 

@@ -69,12 +69,12 @@ public static class CarsEndpoints
             (await sender.Send(new SearchCarsQuery(criteria), ct)).ToHttpResult())
             .AllowAnonymous();
 
-        group.MapGet("/my", async (ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        group.MapGet("/my", async (int? page, int? pageSize, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
         {
             var userId = principal.GetUserId();
             if (userId is null) return Results.Unauthorized();
 
-            return (await sender.Send(new GetMyCarsQuery(userId.Value), ct)).ToHttpResult();
+            return (await sender.Send(new GetMyCarsQuery(userId.Value, page ?? 1, pageSize ?? 20), ct)).ToHttpResult();
         })
         .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
 

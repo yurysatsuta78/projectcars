@@ -29,7 +29,7 @@ public sealed class ReferenceConsumersTests
     }
 
     [Fact]
-    public async Task GenerationDeletedConsumer_HardDeletesWhenUnused_AndSoftDeletesWhenReferencedByCar()
+    public async Task GenerationDeletedConsumer_UnconditionallySoftDeletes_PreventingFkRaces()
     {
         await using var db = CreateDbContext();
 
@@ -52,16 +52,18 @@ public sealed class ReferenceConsumersTests
         var consumer = new GenerationDeletedConsumer(db);
 
         await consumer.Consume(CreateContext(new GenerationDeletedEvent(unusedGenId)));
-        Assert.Null(await db.Generations.FindAsync(unusedGenId));
+        var unusedReplica = await db.Generations.FindAsync(unusedGenId);
+        Assert.NotNull(unusedReplica);
+        Assert.True(unusedReplica!.IsDeleted);
 
         await consumer.Consume(CreateContext(new GenerationDeletedEvent(usedGenId)));
-        var softDeleted = await db.Generations.FindAsync(usedGenId);
-        Assert.NotNull(softDeleted);
-        Assert.True(softDeleted!.IsDeleted);
+        var usedReplica = await db.Generations.FindAsync(usedGenId);
+        Assert.NotNull(usedReplica);
+        Assert.True(usedReplica!.IsDeleted);
     }
 
     [Fact]
-    public async Task CityDeletedConsumer_HardDeletesWhenUnused_AndSoftDeletesWhenReferencedByCar()
+    public async Task CityDeletedConsumer_UnconditionallySoftDeletes_PreventingFkRaces()
     {
         await using var db = CreateDbContext();
 
@@ -84,12 +86,14 @@ public sealed class ReferenceConsumersTests
         var consumer = new CityDeletedConsumer(db);
 
         await consumer.Consume(CreateContext(new CityDeletedEvent(unusedCityId)));
-        Assert.Null(await db.Cities.FindAsync(unusedCityId));
+        var unusedCity = await db.Cities.FindAsync(unusedCityId);
+        Assert.NotNull(unusedCity);
+        Assert.True(unusedCity!.IsDeleted);
 
         await consumer.Consume(CreateContext(new CityDeletedEvent(usedCityId)));
-        var softDeleted = await db.Cities.FindAsync(usedCityId);
-        Assert.NotNull(softDeleted);
-        Assert.True(softDeleted!.IsDeleted);
+        var usedCity = await db.Cities.FindAsync(usedCityId);
+        Assert.NotNull(usedCity);
+        Assert.True(usedCity!.IsDeleted);
     }
 
     [Fact]

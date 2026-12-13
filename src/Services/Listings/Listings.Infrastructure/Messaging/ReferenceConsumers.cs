@@ -37,12 +37,9 @@ public sealed class GenerationDeletedConsumer(ListingsDbContext dbContext) : ICo
     {
         var replica = await dbContext.Generations
             .FirstOrDefaultAsync(g => g.Id == context.Message.GenerationId, context.CancellationToken);
-        if (replica is null) return;
+        if (replica is null || replica.IsDeleted) return;
 
-        var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
-        if (hasCars) replica.MarkDeleted();
-        else dbContext.Generations.Remove(replica);
-
+        replica.MarkDeleted();
         await dbContext.SaveChangesAsync(context.CancellationToken);
     }
 }
@@ -70,17 +67,18 @@ public sealed class BrandDeletedConsumer(ListingsDbContext dbContext) : IConsume
     public async Task Consume(ConsumeContext<BrandDeletedEvent> context)
     {
         var replicas = await dbContext.Generations
-            .Where(g => g.BrandId == context.Message.BrandId)
+            .Where(g => g.BrandId == context.Message.BrandId && !g.IsDeleted)
             .ToListAsync(context.CancellationToken);
 
         foreach (var replica in replicas)
         {
-            var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
-            if (hasCars) replica.MarkDeleted();
-            else dbContext.Generations.Remove(replica);
+            replica.MarkDeleted();
         }
 
-        await dbContext.SaveChangesAsync(context.CancellationToken);
+        if (replicas.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(context.CancellationToken);
+        }
     }
 }
 
@@ -107,17 +105,18 @@ public sealed class ModelDeletedConsumer(ListingsDbContext dbContext) : IConsume
     public async Task Consume(ConsumeContext<ModelDeletedEvent> context)
     {
         var replicas = await dbContext.Generations
-            .Where(g => g.ModelId == context.Message.ModelId)
+            .Where(g => g.ModelId == context.Message.ModelId && !g.IsDeleted)
             .ToListAsync(context.CancellationToken);
 
         foreach (var replica in replicas)
         {
-            var hasCars = await dbContext.Cars.AnyAsync(c => c.GenerationId == replica.Id, context.CancellationToken);
-            if (hasCars) replica.MarkDeleted();
-            else dbContext.Generations.Remove(replica);
+            replica.MarkDeleted();
         }
 
-        await dbContext.SaveChangesAsync(context.CancellationToken);
+        if (replicas.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(context.CancellationToken);
+        }
     }
 }
 
@@ -149,12 +148,9 @@ public sealed class CityDeletedConsumer(ListingsDbContext dbContext) : IConsumer
     {
         var replica = await dbContext.Cities
             .FirstOrDefaultAsync(c => c.Id == context.Message.CityId, context.CancellationToken);
-        if (replica is null) return;
+        if (replica is null || replica.IsDeleted) return;
 
-        var hasCars = await dbContext.Cars.AnyAsync(c => c.CityId == replica.Id, context.CancellationToken);
-        if (hasCars) replica.MarkDeleted();
-        else dbContext.Cities.Remove(replica);
-
+        replica.MarkDeleted();
         await dbContext.SaveChangesAsync(context.CancellationToken);
     }
 }
@@ -182,17 +178,18 @@ public sealed class RegionDeletedConsumer(ListingsDbContext dbContext) : IConsum
     public async Task Consume(ConsumeContext<RegionDeletedEvent> context)
     {
         var replicas = await dbContext.Cities
-            .Where(c => c.RegionId == context.Message.RegionId)
+            .Where(c => c.RegionId == context.Message.RegionId && !c.IsDeleted)
             .ToListAsync(context.CancellationToken);
 
         foreach (var replica in replicas)
         {
-            var hasCars = await dbContext.Cars.AnyAsync(c => c.CityId == replica.Id, context.CancellationToken);
-            if (hasCars) replica.MarkDeleted();
-            else dbContext.Cities.Remove(replica);
+            replica.MarkDeleted();
         }
 
-        await dbContext.SaveChangesAsync(context.CancellationToken);
+        if (replicas.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(context.CancellationToken);
+        }
     }
 }
 

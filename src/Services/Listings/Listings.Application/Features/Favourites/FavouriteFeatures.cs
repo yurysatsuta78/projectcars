@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Application.Pagination;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain;
 using Listings.Application.DTOs;
@@ -59,18 +60,23 @@ public sealed class RemoveFavouriteCommandHandler(
     }
 }
 
-public sealed record GetUserFavouritesQuery(Guid UserId) : IQuery<IReadOnlyList<CarDto>>;
+public sealed record GetUserFavouritesQuery(Guid UserId, int Page = 1, int PageSize = 20) : IQuery<PagedResult<CarDto>>;
 
 public sealed class GetUserFavouritesQueryHandler(
     IFavouriteRepository favouriteRepository,
     IFileUrlResolver urlResolver)
-    : IQueryHandler<GetUserFavouritesQuery, IReadOnlyList<CarDto>>
+    : IQueryHandler<GetUserFavouritesQuery, PagedResult<CarDto>>
 {
-    public async Task<Result<IReadOnlyList<CarDto>>> Handle(
+    public async Task<Result<PagedResult<CarDto>>> Handle(
         GetUserFavouritesQuery request,
         CancellationToken cancellationToken)
     {
-        var cars = await favouriteRepository.GetUserFavouritesAsync(request.UserId, cancellationToken);
-        return cars.Select(c => CarMapper.ToDto(c, urlResolver)).ToArray();
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var (items, totalCount) = await favouriteRepository.GetUserFavouritesAsync(request.UserId, page, pageSize, cancellationToken);
+        var dtos = items.Select(c => CarMapper.ToDto(c, urlResolver)).ToArray();
+
+        return new PagedResult<CarDto>(dtos, totalCount, page, pageSize);
     }
 }

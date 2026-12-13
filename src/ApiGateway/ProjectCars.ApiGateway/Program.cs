@@ -1,5 +1,6 @@
 using System.Net;
 using System.Threading.RateLimiting;
+using BuildingBlocks.Web.Middleware;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
@@ -79,6 +80,9 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services
     .AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
@@ -86,6 +90,7 @@ builder.Services
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseExceptionHandler();
 
 app.Use(async (context, next) =>
 {
