@@ -31,15 +31,15 @@ public sealed class GetGenerationsQueryHandler(
         var cached = await cacheService.GetAsync<List<GenerationDto>>(cacheKey, cancellationToken);
         if (cached is not null)
         {
-            return cached;
+            return cached.Select(g => g with { ImageUrl = urlResolver.Resolve(g.ImageUrl) }).ToList();
         }
 
         var items = await generationRepository.GetAllAsync(request.ModelId, cancellationToken);
-        var dtos = items.Select(g => new GenerationDto(
-            g.Id, g.Name, g.Restyling, g.StartYear, g.EndYear, g.ModelId, urlResolver.Resolve(g.ImageUrl))).ToList();
+        var rawDtos = items.Select(g => new GenerationDto(
+            g.Id, g.Name, g.Restyling, g.StartYear, g.EndYear, g.ModelId, g.ImageUrl)).ToList();
 
-        await cacheService.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(30), cancellationToken);
-        return dtos;
+        await cacheService.SetAsync(cacheKey, rawDtos, TimeSpan.FromMinutes(30), cancellationToken);
+        return rawDtos.Select(g => g with { ImageUrl = urlResolver.Resolve(g.ImageUrl) }).ToList();
     }
 }
 

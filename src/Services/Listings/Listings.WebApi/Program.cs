@@ -10,6 +10,13 @@ using Serilog;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddProjectCarsLogging("Listings");
 
+const long maxUploadBodyBytes = 110L * 1024 * 1024;
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = maxUploadBodyBytes);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = maxUploadBodyBytes;
+});
+
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddProjectCarsOpenApi("ProjectCars Listings API");

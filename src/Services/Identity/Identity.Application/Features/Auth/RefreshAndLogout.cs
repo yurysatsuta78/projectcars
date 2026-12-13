@@ -1,6 +1,5 @@
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain;
-using FluentValidation;
 using Identity.Application.Abstractions;
 using Identity.Application.DTOs;
 using Identity.Domain.Entities;
@@ -10,14 +9,6 @@ using Identity.Domain.Repositories;
 namespace Identity.Application.Features.Auth;
 
 public sealed record RefreshSessionCommand(string RefreshToken) : ICommand<AuthResultDto>;
-
-public sealed class RefreshSessionCommandValidator : AbstractValidator<RefreshSessionCommand>
-{
-    public RefreshSessionCommandValidator()
-    {
-        RuleFor(x => x.RefreshToken).NotEmpty();
-    }
-}
 
 public sealed class RefreshSessionCommandHandler(
     IRefreshTokenRepository refreshTokenRepository,
@@ -30,6 +21,11 @@ public sealed class RefreshSessionCommandHandler(
         RefreshSessionCommand request,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
         var tokenHash = jwtProvider.HashRefreshToken(request.RefreshToken);
         var existingToken = await refreshTokenRepository.GetByTokenAsync(tokenHash, cancellationToken);
         if (existingToken is null || !existingToken.IsActive)

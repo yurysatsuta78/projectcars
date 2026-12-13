@@ -162,6 +162,11 @@ public sealed class IdentityTests
         Assert.True(unknownResult.IsFailure);
         Assert.Equal(IdentityErrors.InvalidRefreshToken, unknownResult.Error);
 
+        var emptyResult = await handler.Handle(new RefreshSessionCommand(""), default);
+        Assert.True(emptyResult.IsFailure);
+        Assert.Equal(IdentityErrors.InvalidRefreshToken, emptyResult.Error);
+        Assert.Equal(ErrorType.Unauthorized, emptyResult.Error.Type);
+
         var okResult = await handler.Handle(new RefreshSessionCommand("old-raw"), default);
         Assert.True(okResult.IsSuccess);
         Assert.False(activeToken.IsActive);

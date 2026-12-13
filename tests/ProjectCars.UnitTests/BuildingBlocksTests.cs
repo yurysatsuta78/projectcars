@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -7,11 +8,14 @@ using BuildingBlocks.Domain;
 using BuildingBlocks.Infrastructure.Caching;
 using BuildingBlocks.Infrastructure.Storage;
 using BuildingBlocks.Web.Extensions;
+using BuildingBlocks.Web.Middleware;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -287,6 +291,60 @@ public sealed class BuildingBlocksTests
 
         // Must not throw
         await service.DeleteAsync("cars/failing.jpg");
+    }
+
+    [Fact]
+    public async Task GlobalExceptionHandler_MapsBadRequest_PayloadTooLarge_UniqueViolation_AndCancellation()
+    {
+        var handler = new GlobalExceptionHandler(NullLogger<GlobalExceptionHandler>.Instance);
+
+        // 400 BadHttpRequestException
+        var badReqCtx = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+        Assert.True(await handler.TryHandleAsync(badReqCtx, new BadHttpRequestException("bad json", 400), default));
+        Assert.Equal(StatusCodes.Status400BadRequest, badReqCtx.Response.StatusCode);
+
+        // 413 PayloadTooLarge
+        var tooLargeCtx = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+        Assert.True(await handler.TryHandleAsync(tooLargeCtx, new BadHttpRequestException("too big", 413), default));
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, tooLargeCtx.Response.StatusCode);
+
+        // 409 Unique constraint (Postgres 23505)
+        var conflictCtx = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+        var wrappedDbEx = new InvalidOperationException("save failed", new FakeDbException("23505"));
+        Assert.True(await handler.TryHandleAsync(conflictCtx, wrappedDbEx, default));
+        Assert.Equal(StatusCodes.Status409Conflict, conflictCtx.Response.StatusCode);
+
+        // 499 Client cancellation
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var canceledCtx = new DefaultHttpContext { RequestAborted = cts.Token, Response = { Body = new MemoryStream() } };
+        Assert.True(await handler.TryHandleAsync(canceledCtx, new OperationCanceledException(cts.Token), default));
+        Assert.Equal(499, canceledCtx.Response.StatusCode);
+        Assert.Equal(0, canceledCtx.Response.Body.Length);
+
+        // 500 Unexpected error
+        var errorCtx = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+        Assert.True(await handler.TryHandleAsync(errorCtx, new InvalidOperationException("boom"), default));
+        Assert.Equal(StatusCodes.Status500InternalServerError, errorCtx.Response.StatusCode);
+    }
+
+    [Fact]
+    public void JwtAuthExtensions_ThrowsOnStartup_WhenSecretKeyTooShort()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtOptions:SecretKey"] = "too-short-secret"
+            })
+            .Build();
+
+        Assert.Throws<InvalidOperationException>(() => services.AddProjectCarsJwtAuth(config));
+    }
+
+    private sealed class FakeDbException(string sqlState) : DbException("fake db error")
+    {
+        public override string? SqlState => sqlState;
     }
 
     private static MinioFileStorageService CreateStorageService(IAmazonS3 s3) =>

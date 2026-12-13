@@ -189,6 +189,27 @@ public sealed class CatalogTests
         Assert.Equal(CatalogErrors.CityAlreadyExists, duplicateCity.Error);
     }
 
+    [Fact]
+    public async Task GetAllBrandsHandler_ResolvesPublicUrlAfterCacheHit()
+    {
+        var cachedBrand = new Catalog.Application.DTOs.BrandDto(Guid.NewGuid(), "Audi", "brands/audi.png");
+        var cache = Substitute.For<ICacheService>();
+        cache.GetAsync<List<Catalog.Application.DTOs.BrandDto>>(CatalogCacheKeys.BrandsAll, Arg.Any<CancellationToken>())
+            .Returns([cachedBrand]);
+
+        var urlResolver = Substitute.For<IFileUrlResolver>();
+        urlResolver.Resolve("brands/audi.png").Returns("https://cdn-new.example.com/projectcars/brands/audi.png");
+
+        var brandRepo = Substitute.For<IBrandRepository>();
+        var handler = new GetAllBrandsQueryHandler(brandRepo, cache, urlResolver);
+
+        var result = await handler.Handle(new GetAllBrandsQuery(), default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("https://cdn-new.example.com/projectcars/brands/audi.png", result.Value[0].ImageUrl);
+        await brandRepo.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
+    }
+
     private static void AddPrivateCollectionItem<TParent, TItem>(TParent parent, string fieldName, TItem item)
     {
         var field = typeof(TParent).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)!;

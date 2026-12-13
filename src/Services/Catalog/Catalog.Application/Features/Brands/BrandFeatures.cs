@@ -27,14 +27,14 @@ public sealed class GetAllBrandsQueryHandler(
         var cached = await cacheService.GetAsync<List<BrandDto>>(CatalogCacheKeys.BrandsAll, cancellationToken);
         if (cached is not null)
         {
-            return cached;
+            return cached.Select(b => b with { ImageUrl = urlResolver.Resolve(b.ImageUrl) }).ToList();
         }
 
         var brands = await brandRepository.GetAllAsync(cancellationToken);
-        var dtos = brands.Select(b => new BrandDto(b.Id, b.Name, urlResolver.Resolve(b.ImageUrl))).ToList();
+        var rawDtos = brands.Select(b => new BrandDto(b.Id, b.Name, b.ImageUrl)).ToList();
 
-        await cacheService.SetAsync(CatalogCacheKeys.BrandsAll, dtos, TimeSpan.FromMinutes(30), cancellationToken);
-        return dtos;
+        await cacheService.SetAsync(CatalogCacheKeys.BrandsAll, rawDtos, TimeSpan.FromMinutes(30), cancellationToken);
+        return rawDtos.Select(b => b with { ImageUrl = urlResolver.Resolve(b.ImageUrl) }).ToList();
     }
 }
 

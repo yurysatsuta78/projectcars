@@ -228,24 +228,63 @@ public sealed class ListingsTests
     }
 
     [Fact]
-    public async Task GetCarByIdHandler_HidesHiddenCarFromNonOwners_AndAllowsOwner()
+    public async Task GetCarByIdHandler_HidesHiddenCarFromNonOwners_AndIncrementsViewsOnlyForNonOwnerViewers()
     {
         var ownerId = Guid.NewGuid();
-        var car = CreateCar(ownerId);
-        car.Hide();
+        var viewerId = Guid.NewGuid();
+        var hiddenCar = CreateCar(ownerId);
+        hiddenCar.Hide();
+
+        var activeCar = CreateCar(ownerId);
 
         var carRepo = Substitute.For<ICarRepository>();
-        carRepo.GetByIdAsync(car.Id, true, Arg.Any<CancellationToken>()).Returns(car);
+        carRepo.GetByIdReadOnlyAsync(hiddenCar.Id, Arg.Any<CancellationToken>()).Returns(hiddenCar);
+        carRepo.GetByIdReadOnlyAsync(activeCar.Id, Arg.Any<CancellationToken>()).Returns(activeCar);
 
         var handler = new GetCarByIdQueryHandler(carRepo, Substitute.For<IFileUrlResolver>());
 
-        var guestResult = await handler.Handle(new GetCarByIdQuery(car.Id, ActorUserId: null, IsAdmin: false), default);
-        Assert.True(guestResult.IsFailure);
-        Assert.Equal(ListingsErrors.CarNotFound, guestResult.Error);
+        // Guest cannot see Hidden car
+        var guestHidden = await handler.Handle(new GetCarByIdQuery(hiddenCar.Id, ActorUserId: null, IsAdmin: false), default);
+        Assert.True(guestHidden.IsFailure);
+        Assert.Equal(ListingsErrors.CarNotFound, guestHidden.Error);
 
-        var ownerResult = await handler.Handle(new GetCarByIdQuery(car.Id, ActorUserId: ownerId, IsAdmin: false), default);
-        Assert.True(ownerResult.IsSuccess);
-        await carRepo.Received(1).IncrementViewsAsync(car.Id, Arg.Any<CancellationToken>());
+        // Owner sees Hidden car without inflating views
+        var ownerHidden = await handler.Handle(new GetCarByIdQuery(hiddenCar.Id, ActorUserId: ownerId, IsAdmin: false), default);
+        Assert.True(ownerHidden.IsSuccess);
+        await carRepo.DidNotReceive().IncrementViewsAsync(hiddenCar.Id, Arg.Any<CancellationToken>());
+
+        // Owner and Admin viewing Active car do NOT inflate views
+        Assert.True((await handler.Handle(new GetCarByIdQuery(activeCar.Id, ActorUserId: ownerId, IsAdmin: false), default)).IsSuccess);
+        Assert.True((await handler.Handle(new GetCarByIdQuery(activeCar.Id, ActorUserId: viewerId, IsAdmin: true), default)).IsSuccess);
+        await carRepo.DidNotReceive().IncrementViewsAsync(activeCar.Id, Arg.Any<CancellationToken>());
+
+        // Regular viewer DOES increment views
+        var viewerResult = await handler.Handle(new GetCarByIdQuery(activeCar.Id, ActorUserId: viewerId, IsAdmin: false), default);
+        Assert.True(viewerResult.IsSuccess);
+        await carRepo.Received(1).IncrementViewsAsync(activeCar.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void SearchCarsValidator_RejectsInvertedRangesAndOverlongSearchText()
+    {
+        var validator = new SearchCarsQueryValidator();
+
+        var invalid = new SearchCarsQuery(new CarSearchCriteria
+        {
+            MinPrice = 20000m,
+            MaxPrice = 10000m,
+            MinYear = 2020,
+            MaxYear = 2015,
+            MinMileage = -10,
+            SearchText = new string('a', 201)
+        });
+
+        var result = validator.Validate(invalid);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName.Contains(nameof(CarSearchCriteria.MaxPrice)));
+        Assert.Contains(result.Errors, e => e.PropertyName.Contains(nameof(CarSearchCriteria.MaxYear)));
+        Assert.Contains(result.Errors, e => e.PropertyName.Contains(nameof(CarSearchCriteria.MinMileage)));
+        Assert.Contains(result.Errors, e => e.PropertyName.Contains(nameof(CarSearchCriteria.SearchText)));
     }
 
     [Fact]
@@ -328,6 +367,12 @@ public sealed class ListingsTests
 
         // Missing car
         Assert.Equal(ListingsErrors.CarNotFound, (await addHandler.Handle(new AddFavouriteCommand(userId, Guid.NewGuid()), default)).Error);
+
+        // Hidden or Sold car cannot be favourited (prevents IDOR oracle)
+        var hiddenCar = CreateCar(Guid.NewGuid());
+        hiddenCar.Hide();
+        carRepo.GetByIdAsync(hiddenCar.Id, false, Arg.Any<CancellationToken>()).Returns(hiddenCar);
+        Assert.Equal(ListingsErrors.CarNotFound, (await addHandler.Handle(new AddFavouriteCommand(userId, hiddenCar.Id), default)).Error);
 
         // Already in favourites
         favRepo.ExistsAsync(userId, car.Id, Arg.Any<CancellationToken>()).Returns(true);
