@@ -1,7 +1,40 @@
+using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Serilog;
+using Serilog.Context;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, loggerConfiguration) =>
+{
+    loggerConfiguration
+        .ReadFrom.Configuration(context.Configuration)
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("Service", "ApiGateway")
+        .WriteTo.Console(outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] [Corr:{CorrelationId}] {Message:lj}{NewLine}{Exception}");
+});
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    var trustedProxies = (builder.Configuration["TrustedProxies"] ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    foreach (var proxy in trustedProxies)
+    {
+        if (IPAddress.TryParse(proxy, out var ip))
+        {
+            options.KnownProxies.Add(ip);
+        }
+    }
+});
 
 var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "http://localhost:5173,http://localhost:5000")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -23,7 +56,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("general", httpContext =>
     {
-        var ip = GetClientIp(httpContext);
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 100,
@@ -34,7 +67,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("auth", httpContext =>
     {
-        var ip = GetClientIp(httpContext);
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         return RateLimitPartition.GetFixedWindowLimiter($"auth:{ip}", _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 15,
@@ -49,6 +82,8 @@ builder.Services
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.Use(async (context, next) =>
 {
@@ -67,9 +102,13 @@ app.Use(async (context, next) =>
         return Task.CompletedTask;
     });
 
-    await next();
+    using (LogContext.PushProperty("CorrelationId", correlationId))
+    {
+        await next();
+    }
 });
 
+app.UseSerilogRequestLogging();
 app.UseCors();
 app.UseRateLimiter();
 
@@ -91,14 +130,3 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "api-
 app.MapReverseProxy();
 
 app.Run();
-
-static string GetClientIp(HttpContext context)
-{
-    var forwarded = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-    if (!string.IsNullOrWhiteSpace(forwarded))
-    {
-        return forwarded.Split(',')[0].Trim();
-    }
-
-    return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-}

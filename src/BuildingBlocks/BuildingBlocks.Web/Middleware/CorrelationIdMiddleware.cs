@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Serilog.Context;
 
 namespace BuildingBlocks.Web.Middleware;
 
@@ -25,6 +26,7 @@ public sealed class CorrelationIdMiddleware(
             return Task.CompletedTask;
         });
 
+        using (LogContext.PushProperty("CorrelationId", correlationId))
         using (logger.BeginScope(new Dictionary<string, object>
         {
             ["CorrelationId"] = correlationId
