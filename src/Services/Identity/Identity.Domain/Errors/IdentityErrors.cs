@@ -18,4 +18,10 @@ public static class IdentityErrors
 
     public static readonly Error InvalidCurrentPassword =
         Error.Validation("Identity.InvalidCurrentPassword", "Current password is incorrect.");
+
+    public static readonly Error CannotDemoteSelf =
+        Error.Validation("Identity.CannotDemoteSelf", "Administrators cannot remove their own Admin role.");
+
+    public static readonly Error InvalidRoles =
+        Error.Validation("Identity.InvalidRoles", "At least one valid role must be assigned.");
 }

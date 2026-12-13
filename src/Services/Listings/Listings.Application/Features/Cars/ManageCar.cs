@@ -39,13 +39,31 @@ public sealed class UpdateCarCommandValidator : AbstractValidator<UpdateCarComma
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.Price).GreaterThan(0);
         RuleFor(x => x.EngineVolume).GreaterThanOrEqualTo(0).LessThan(30.0);
-        RuleFor(x => x.TransmissionType).NotEmpty().Must(v => CarAllowedValues.TransmissionTypes.Contains(v));
-        RuleFor(x => x.BodyType).NotEmpty().Must(v => CarAllowedValues.BodyTypes.Contains(v));
-        RuleFor(x => x.EngineType).NotEmpty().Must(v => CarAllowedValues.EngineTypes.Contains(v));
-        RuleFor(x => x.DriveTrain).NotEmpty().Must(v => CarAllowedValues.DriveTrains.Contains(v));
+        RuleFor(x => x.TransmissionType)
+            .NotEmpty()
+            .Must(v => CarAllowedValues.TransmissionTypes.Contains(v))
+            .WithMessage("Invalid transmission type.");
+        RuleFor(x => x.BodyType)
+            .NotEmpty()
+            .Must(v => CarAllowedValues.BodyTypes.Contains(v))
+            .WithMessage("Invalid body type.");
+        RuleFor(x => x.EngineType)
+            .NotEmpty()
+            .Must(v => CarAllowedValues.EngineTypes.Contains(v))
+            .WithMessage("Invalid engine type.");
+        RuleFor(x => x.DriveTrain)
+            .NotEmpty()
+            .Must(v => CarAllowedValues.DriveTrains.Contains(v))
+            .WithMessage("Invalid drivetrain.");
         RuleFor(x => x.EnginePower).GreaterThan(0).LessThanOrEqualTo(5000);
         RuleFor(x => x.Mileage).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.ProdYear).InclusiveBetween(1900, DateTime.UtcNow.Year + 1);
+        RuleFor(x => x.Color).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.InteriorColor).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.InteriorMaterial).NotEmpty().MaximumLength(30);
         RuleFor(x => x.Description).NotEmpty().MaximumLength(2000);
+        RuleFor(x => x.CarState).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.RegistrationCountry).NotEmpty().MaximumLength(50);
         RuleFor(x => x.CityId).NotEmpty();
     }
 }
@@ -102,7 +120,9 @@ public sealed class UpdateCarCommandHandler(
             request.CityId);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return CarMapper.ToDto(car, urlResolver);
+
+        var refreshed = await carRepository.GetByIdReadOnlyAsync(car.Id, cancellationToken);
+        return CarMapper.ToDto(refreshed ?? car, urlResolver);
     }
 }
 

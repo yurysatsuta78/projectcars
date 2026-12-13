@@ -1,5 +1,6 @@
 using BuildingBlocks.Domain;
 using Listings.Domain.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Listings.Infrastructure.Persistence;
@@ -17,6 +18,9 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ListingsDbContext).Assembly);
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
         base.OnModelCreating(modelBuilder);
     }
 }

@@ -9,6 +9,8 @@ public interface IUserRepository
     Task<User?> GetByPhoneNumberAsync(string phoneNumber, CancellationToken cancellationToken = default);
     Task<bool> ExistsByPhoneNumberAsync(string phoneNumber, Guid? excludeUserId = null, CancellationToken cancellationToken = default);
     Task<Role?> GetRoleAsync(RoleType roleType, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Role>> GetRolesAsync(IEnumerable<RoleType> roleTypes, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<User> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 }
 

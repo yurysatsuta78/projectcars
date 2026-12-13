@@ -79,6 +79,45 @@ public static class CarsEndpoints
         .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
 
         group.MapPost("/", async (
+            CreateCarPayload payload,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var command = new CreateCarCommand(
+                payload.Price,
+                payload.EngineVolume,
+                payload.TransmissionType,
+                payload.BodyType,
+                payload.EngineType,
+                payload.DriveTrain,
+                payload.EnginePower,
+                payload.Mileage,
+                payload.ProdYear,
+                payload.Color,
+                payload.InteriorColor,
+                payload.InteriorMaterial,
+                payload.Description,
+                payload.CarState,
+                payload.RegistrationCountry,
+                payload.Options ?? new CarOptions(),
+                payload.GenerationId,
+                payload.CityId,
+                userId.Value,
+                principal.FindFirst("name")?.Value ?? string.Empty,
+                principal.FindFirst("surname")?.Value ?? string.Empty,
+                principal.FindFirst("phoneNumber")?.Value ?? string.Empty,
+                []);
+
+            var result = await sender.Send(command, ct);
+            return result.ToCreatedHttpResult(c => $"/api/v1/cars/{c.Id}");
+        })
+        .RequireAuthorization(JwtAuthExtensions.RequireUserPolicy);
+
+        group.MapPost("/with-images", async (
             [FromForm] string data,
             IFormFileCollection images,
             ClaimsPrincipal principal,
@@ -87,6 +126,14 @@ public static class CarsEndpoints
         {
             var userId = principal.GetUserId();
             if (userId is null) return Results.Unauthorized();
+
+            if (images.Count == 0)
+            {
+                return Results.Problem(
+                    title: "Validation Error",
+                    detail: "Provide at least 1 image when using /with-images.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
 
             CreateCarPayload? payload;
             try

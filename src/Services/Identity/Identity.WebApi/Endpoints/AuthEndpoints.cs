@@ -72,41 +72,47 @@ public static class AuthEndpoints
         group.MapPost("/logout", async (
             HttpRequest httpRequest,
             HttpResponse httpResponse,
+            IHostEnvironment environment,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
             var refreshToken = httpRequest.Cookies[JwtAuthExtensions.RefreshTokenCookieName];
             await sender.Send(new LogoutCommand(refreshToken), cancellationToken);
 
-            httpResponse.Cookies.Delete(JwtAuthExtensions.AccessTokenCookieName);
-            httpResponse.Cookies.Delete(JwtAuthExtensions.RefreshTokenCookieName);
+            var deleteOptions = CreateCookieOptions(environment);
+            httpResponse.Cookies.Delete(JwtAuthExtensions.AccessTokenCookieName, deleteOptions);
+            httpResponse.Cookies.Delete(JwtAuthExtensions.RefreshTokenCookieName, deleteOptions);
 
             return Results.NoContent();
         })
-        .RequireAuthorization();
+        .AllowAnonymous();
 
         return app;
     }
 
-    private static void SetAuthCookies(HttpResponse response, AuthResultDto auth, IHostEnvironment environment)
+    private static CookieOptions CreateCookieOptions(IHostEnvironment environment, DateTime? expiresAtUtc = null)
     {
         var isDev = environment.IsDevelopment();
-        var sameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None;
-
-        response.Cookies.Append(JwtAuthExtensions.AccessTokenCookieName, auth.AccessToken, new CookieOptions
+        return new CookieOptions
         {
             HttpOnly = true,
             Secure = !isDev,
-            SameSite = sameSite,
-            Expires = new DateTimeOffset(auth.AccessTokenExpiresAtUtc, TimeSpan.Zero)
-        });
+            SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
+            Path = "/",
+            Expires = expiresAtUtc.HasValue ? new DateTimeOffset(expiresAtUtc.Value, TimeSpan.Zero) : null
+        };
+    }
 
-        response.Cookies.Append(JwtAuthExtensions.RefreshTokenCookieName, auth.RefreshToken, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = !isDev,
-            SameSite = sameSite,
-            Expires = new DateTimeOffset(auth.RefreshTokenExpiresAtUtc, TimeSpan.Zero)
-        });
+    private static void SetAuthCookies(HttpResponse response, AuthResultDto auth, IHostEnvironment environment)
+    {
+        response.Cookies.Append(
+            JwtAuthExtensions.AccessTokenCookieName,
+            auth.AccessToken,
+            CreateCookieOptions(environment, auth.AccessTokenExpiresAtUtc));
+
+        response.Cookies.Append(
+            JwtAuthExtensions.RefreshTokenCookieName,
+            auth.RefreshToken,
+            CreateCookieOptions(environment, auth.RefreshTokenExpiresAtUtc));
     }
 }

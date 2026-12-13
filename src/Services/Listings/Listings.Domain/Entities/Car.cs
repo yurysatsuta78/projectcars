@@ -209,7 +209,7 @@ public sealed class Car : Entity
 
     public CarImage AddImage(string imageUrl, bool isMain = false)
     {
-        var sortOrder = _images.Count;
+        var sortOrder = _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1;
         var shouldBeMain = isMain || _images.Count == 0;
         if (shouldBeMain)
         {
@@ -233,9 +233,16 @@ public sealed class Car : Entity
         }
 
         _images.Remove(image);
-        if (image.IsMain && _images.Count > 0)
+
+        var ordered = _images.OrderBy(i => i.SortOrder).ToList();
+        for (var i = 0; i < ordered.Count; i++)
         {
-            _images[0].SetMain(true);
+            ordered[i].SetSortOrder(i);
+        }
+
+        if (image.IsMain && ordered.Count > 0)
+        {
+            ordered[0].SetMain(true);
         }
 
         return image;
@@ -283,6 +290,7 @@ public sealed class CarImage : Entity
         new(Guid.NewGuid(), carId, imageUrl, sortOrder, isMain);
 
     public void SetMain(bool isMain) => IsMain = isMain;
+    public void SetSortOrder(int sortOrder) => SortOrder = sortOrder;
 }
 
 public sealed class UserFavouriteCar

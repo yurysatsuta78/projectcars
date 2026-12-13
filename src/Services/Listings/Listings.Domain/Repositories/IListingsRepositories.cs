@@ -66,6 +66,7 @@ public sealed record CarSearchCriteria
 public interface ICarRepository
 {
     Task<Car?> GetByIdAsync(Guid id, bool includeDetails = true, CancellationToken cancellationToken = default);
+    Task<Car?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default);
     Task<int> CountActiveAsync(CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Car> Items, int TotalCount)> SearchAsync(CarSearchCriteria criteria, CancellationToken cancellationToken = default);

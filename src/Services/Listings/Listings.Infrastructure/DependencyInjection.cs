@@ -34,6 +34,15 @@ public static class DependencyInjection
         {
             cfg.SetKebabCaseEndpointNameFormatter();
             cfg.AddConsumers(typeof(GenerationUpsertedConsumer).Assembly);
+            cfg.AddEntityFrameworkOutbox<ListingsDbContext>(o =>
+            {
+                o.UsePostgres();
+                o.UseBusOutbox();
+            });
+            cfg.AddConfigureEndpointsCallback((context, _, endpointCfg) =>
+            {
+                endpointCfg.UseEntityFrameworkOutbox<ListingsDbContext>(context);
+            });
 
             cfg.UsingRabbitMq((context, busCfg) =>
             {
@@ -46,6 +55,11 @@ public static class DependencyInjection
                     h.Username(user);
                     h.Password(pass);
                 });
+                busCfg.UseMessageRetry(r => r.Exponential(
+                    retryLimit: 5,
+                    minInterval: TimeSpan.FromSeconds(1),
+                    maxInterval: TimeSpan.FromSeconds(30),
+                    intervalDelta: TimeSpan.FromSeconds(2)));
                 busCfg.ConfigureEndpoints(context);
             });
         });
