@@ -98,23 +98,36 @@ public sealed class SellerReplica
     {
     }
 
-    public SellerReplica(Guid id, string name, string surname, string phoneNumber)
+    public SellerReplica(Guid id, string name, string surname, string phoneNumber, DateTime? updatedAtUtc = null)
     {
         Id = id;
         Name = name;
         Surname = surname;
         PhoneNumber = phoneNumber;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
     public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Surname { get; private set; } = string.Empty;
     public string PhoneNumber { get; private set; } = string.Empty;
+    public DateTime? UpdatedAtUtc { get; private set; }
 
-    public void Update(string name, string surname, string phoneNumber)
+    public bool Update(string name, string surname, string phoneNumber, DateTime? occurredAtUtc = null)
     {
+        if (occurredAtUtc.HasValue && UpdatedAtUtc.HasValue && occurredAtUtc.Value < UpdatedAtUtc.Value)
+        {
+            return false;
+        }
+
         Name = name;
         Surname = surname;
         PhoneNumber = phoneNumber;
+        if (occurredAtUtc.HasValue)
+        {
+            UpdatedAtUtc = occurredAtUtc.Value;
+        }
+
+        return true;
     }
 }

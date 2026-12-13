@@ -205,13 +205,13 @@ public sealed class UserRegisteredConsumer(ListingsDbContext dbContext) : IConsu
             await dbContext.Sellers.AddAsync(
                 new SellerReplica(msg.UserId, msg.Name, msg.Surname, msg.PhoneNumber),
                 context.CancellationToken);
+            await dbContext.SaveChangesAsync(context.CancellationToken);
         }
-        else
+        else if (existing.UpdatedAtUtc is null)
         {
             existing.Update(msg.Name, msg.Surname, msg.PhoneNumber);
+            await dbContext.SaveChangesAsync(context.CancellationToken);
         }
-
-        await dbContext.SaveChangesAsync(context.CancellationToken);
     }
 }
 
@@ -225,14 +225,13 @@ public sealed class UserProfileUpdatedConsumer(ListingsDbContext dbContext) : IC
         if (existing is null)
         {
             await dbContext.Sellers.AddAsync(
-                new SellerReplica(msg.UserId, msg.Name, msg.Surname, msg.PhoneNumber),
+                new SellerReplica(msg.UserId, msg.Name, msg.Surname, msg.PhoneNumber, msg.OccurredAtUtc),
                 context.CancellationToken);
+            await dbContext.SaveChangesAsync(context.CancellationToken);
         }
-        else
+        else if (existing.Update(msg.Name, msg.Surname, msg.PhoneNumber, msg.OccurredAtUtc))
         {
-            existing.Update(msg.Name, msg.Surname, msg.PhoneNumber);
+            await dbContext.SaveChangesAsync(context.CancellationToken);
         }
-
-        await dbContext.SaveChangesAsync(context.CancellationToken);
     }
 }

@@ -179,10 +179,22 @@ public sealed class IdentityTests
         Assert.True(raceReplay.IsFailure);
         Assert.Equal(IdentityErrors.InvalidRefreshToken, raceReplay.Error);
 
-        // Reuse detection: replaying an already-revoked but unexpired token revokes ALL user sessions
-        var revokedUnexpired = RefreshToken.Create(user.Id, "reused-hash", DateTime.UtcNow.AddDays(5));
-        revokedUnexpired.Revoke();
-        refreshRepo.GetByTokenAsync("reused-hash", Arg.Any<CancellationToken>()).Returns(revokedUnexpired);
+        // Within 10s grace window (multi-tab retry): returns 401 WITHOUT revoking all user sessions
+        var justRevoked = RefreshToken.Create(user.Id, "grace-hash", DateTime.UtcNow.AddDays(5));
+        justRevoked.Revoke();
+        refreshRepo.GetByTokenAsync("grace-hash", Arg.Any<CancellationToken>()).Returns(justRevoked);
+        jwt.HashRefreshToken("grace-raw").Returns("grace-hash");
+
+        var graceResult = await handler.Handle(new RefreshSessionCommand("grace-raw"), default);
+        Assert.True(graceResult.IsFailure);
+        Assert.Equal(IdentityErrors.InvalidRefreshToken, graceResult.Error);
+        await refreshRepo.DidNotReceive().RevokeAllForUserAsync(user.Id, Arg.Any<CancellationToken>());
+
+        // Outside 10s grace window (real replay): revokes ALL user sessions
+        var oldRevoked = RefreshToken.Create(user.Id, "reused-hash", DateTime.UtcNow.AddDays(5));
+        typeof(RefreshToken).GetProperty(nameof(RefreshToken.RevokedAtUtc))!
+            .SetValue(oldRevoked, DateTime.UtcNow.AddSeconds(-30));
+        refreshRepo.GetByTokenAsync("reused-hash", Arg.Any<CancellationToken>()).Returns(oldRevoked);
         jwt.HashRefreshToken("reused-raw").Returns("reused-hash");
 
         var reuseResult = await handler.Handle(new RefreshSessionCommand("reused-raw"), default);

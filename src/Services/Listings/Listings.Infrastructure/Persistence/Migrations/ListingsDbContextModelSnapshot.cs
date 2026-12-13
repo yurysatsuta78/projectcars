@@ -124,8 +124,16 @@ namespace Listings.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("GenerationId");
 
+                    b.HasIndex("Mileage")
+                        .HasDatabaseName("ix_cars_active_mileage")
+                        .HasFilter("\"Status\" = 0");
+
                     b.HasIndex("Price")
                         .HasDatabaseName("ix_cars_active_price")
+                        .HasFilter("\"Status\" = 0");
+
+                    b.HasIndex("ProdYear")
+                        .HasDatabaseName("ix_cars_active_prod_year")
                         .HasFilter("\"Status\" = 0");
 
                     b.HasIndex("SellerId");
@@ -252,6 +260,9 @@ namespace Listings.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 

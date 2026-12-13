@@ -98,7 +98,7 @@ public sealed class MinioFileStorageService(
                 return Error.Validation("Storage.EncodingFailed", "Failed to encode the uploaded image.");
             }
 
-            await using var outputStream = new MemoryStream(encoded.ToArray());
+            await using var outputStream = encoded.AsStream();
 
             var putRequest = new PutObjectRequest
             {
