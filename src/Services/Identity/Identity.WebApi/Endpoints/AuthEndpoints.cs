@@ -33,6 +33,7 @@ public static class AuthEndpoints
             ISender sender,
             HttpResponse httpResponse,
             IHostEnvironment environment,
+            IConfiguration configuration,
             CancellationToken cancellationToken) =>
         {
             var result = await sender.Send(
@@ -44,7 +45,7 @@ public static class AuthEndpoints
                 return result.ToHttpResult();
             }
 
-            SetAuthCookies(httpResponse, result.Value, environment);
+            SetAuthCookies(httpResponse, result.Value, environment, configuration);
             return Results.Ok(new AuthResponse(result.Value.User, result.Value.AccessToken));
         })
         .AllowAnonymous();
@@ -53,6 +54,7 @@ public static class AuthEndpoints
             HttpRequest httpRequest,
             HttpResponse httpResponse,
             IHostEnvironment environment,
+            IConfiguration configuration,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
@@ -61,11 +63,11 @@ public static class AuthEndpoints
 
             if (result.IsFailure)
             {
-                ClearAuthCookies(httpResponse, environment);
+                ClearAuthCookies(httpResponse, environment, configuration);
                 return result.ToHttpResult();
             }
 
-            SetAuthCookies(httpResponse, result.Value, environment);
+            SetAuthCookies(httpResponse, result.Value, environment, configuration);
             return Results.Ok(new AuthResponse(result.Value.User, result.Value.AccessToken));
         })
         .AllowAnonymous();
@@ -74,13 +76,14 @@ public static class AuthEndpoints
             HttpRequest httpRequest,
             HttpResponse httpResponse,
             IHostEnvironment environment,
+            IConfiguration configuration,
             ISender sender,
             CancellationToken cancellationToken) =>
         {
             var refreshToken = httpRequest.Cookies[JwtAuthExtensions.RefreshTokenCookieName];
             await sender.Send(new LogoutCommand(refreshToken), cancellationToken);
 
-            ClearAuthCookies(httpResponse, environment);
+            ClearAuthCookies(httpResponse, environment, configuration);
             return Results.NoContent();
         })
         .AllowAnonymous();
@@ -88,36 +91,48 @@ public static class AuthEndpoints
         return app;
     }
 
-    internal static void ClearAuthCookies(HttpResponse response, IHostEnvironment environment)
+    internal static void ClearAuthCookies(HttpResponse response, IHostEnvironment environment, IConfiguration configuration)
     {
-        var deleteOptions = CreateCookieOptions(environment);
+        var deleteOptions = CreateCookieOptions(environment, configuration);
         response.Cookies.Delete(JwtAuthExtensions.AccessTokenCookieName, deleteOptions);
         response.Cookies.Delete(JwtAuthExtensions.RefreshTokenCookieName, deleteOptions);
     }
 
-    private static CookieOptions CreateCookieOptions(IHostEnvironment environment, DateTime? expiresAtUtc = null)
+    private static CookieOptions CreateCookieOptions(
+        IHostEnvironment environment,
+        IConfiguration configuration,
+        DateTime? expiresAtUtc = null)
     {
-        var isDev = environment.IsDevelopment();
+        var configuredSameSite = configuration["AuthCookies:SameSite"];
+        var sameSite = Enum.TryParse<SameSiteMode>(configuredSameSite, ignoreCase: true, out var parsed)
+            ? parsed
+            : SameSiteMode.Lax;
+
+        var secure = !environment.IsDevelopment() || sameSite == SameSiteMode.None;
         return new CookieOptions
         {
             HttpOnly = true,
-            Secure = !isDev,
-            SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
+            Secure = secure,
+            SameSite = sameSite,
             Path = "/",
             Expires = expiresAtUtc.HasValue ? new DateTimeOffset(expiresAtUtc.Value, TimeSpan.Zero) : null
         };
     }
 
-    private static void SetAuthCookies(HttpResponse response, AuthResultDto auth, IHostEnvironment environment)
+    private static void SetAuthCookies(
+        HttpResponse response,
+        AuthResultDto auth,
+        IHostEnvironment environment,
+        IConfiguration configuration)
     {
         response.Cookies.Append(
             JwtAuthExtensions.AccessTokenCookieName,
             auth.AccessToken,
-            CreateCookieOptions(environment, auth.AccessTokenExpiresAtUtc));
+            CreateCookieOptions(environment, configuration, auth.AccessTokenExpiresAtUtc));
 
         response.Cookies.Append(
             JwtAuthExtensions.RefreshTokenCookieName,
             auth.RefreshToken,
-            CreateCookieOptions(environment, auth.RefreshTokenExpiresAtUtc));
+            CreateCookieOptions(environment, configuration, auth.RefreshTokenExpiresAtUtc));
     }
 }

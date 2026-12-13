@@ -38,9 +38,6 @@ namespace Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
-
                     b.ToTable("brands", (string)null);
                 });
 
@@ -59,8 +56,7 @@ namespace Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RegionId", "Name")
-                        .IsUnique();
+                    b.HasIndex("RegionId");
 
                     b.ToTable("cities", (string)null);
                 });
@@ -93,8 +89,7 @@ namespace Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ModelId", "Name")
-                        .IsUnique();
+                    b.HasIndex("ModelId");
 
                     b.ToTable("generations", (string)null);
                 });
@@ -114,8 +109,7 @@ namespace Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BrandId", "Name")
-                        .IsUnique();
+                    b.HasIndex("BrandId");
 
                     b.ToTable("models", (string)null);
                 });
@@ -131,9 +125,6 @@ namespace Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(80)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
 
                     b.ToTable("regions", (string)null);
                 });

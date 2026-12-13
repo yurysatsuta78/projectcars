@@ -49,17 +49,22 @@ public sealed class GetActiveCarsCountQueryHandler(ICarRepository carRepository)
         await carRepository.CountActiveAsync(cancellationToken);
 }
 
-public sealed record GetMyCarsQuery(Guid SellerId) : IQuery<IReadOnlyList<CarDto>>;
+public sealed record GetMyCarsQuery(Guid SellerId, int Page = 1, int PageSize = 20) : IQuery<PagedResult<CarDto>>;
 
 public sealed class GetMyCarsQueryHandler(
     ICarRepository carRepository,
     IFileUrlResolver urlResolver)
-    : IQueryHandler<GetMyCarsQuery, IReadOnlyList<CarDto>>
+    : IQueryHandler<GetMyCarsQuery, PagedResult<CarDto>>
 {
-    public async Task<Result<IReadOnlyList<CarDto>>> Handle(GetMyCarsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<CarDto>>> Handle(GetMyCarsQuery request, CancellationToken cancellationToken)
     {
-        var cars = await carRepository.GetBySellerIdAsync(request.SellerId, cancellationToken);
-        return cars.Select(c => CarMapper.ToDto(c, urlResolver)).ToArray();
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var (items, totalCount) = await carRepository.GetBySellerIdAsync(request.SellerId, page, pageSize, cancellationToken);
+        var dtos = items.Select(c => CarMapper.ToDto(c, urlResolver)).ToArray();
+
+        return new PagedResult<CarDto>(dtos, totalCount, page, pageSize);
     }
 }
 

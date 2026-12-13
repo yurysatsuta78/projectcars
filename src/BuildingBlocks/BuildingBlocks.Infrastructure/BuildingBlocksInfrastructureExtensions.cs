@@ -16,7 +16,15 @@ public static class BuildingBlocksInfrastructureExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<MinioOptions>(configuration.GetSection(MinioOptions.SectionName));
+        services.AddOptions<MinioOptions>()
+            .Bind(configuration.GetSection(MinioOptions.SectionName))
+            .Validate(
+                o => !string.IsNullOrWhiteSpace(o.Endpoint) &&
+                     !string.IsNullOrWhiteSpace(o.AccessKey) &&
+                     !string.IsNullOrWhiteSpace(o.SecretKey) &&
+                     !string.IsNullOrWhiteSpace(o.BucketName),
+                "Minio:Endpoint, AccessKey, SecretKey, and BucketName must be configured.")
+            .ValidateOnStart();
 
         services.AddSingleton<IAmazonS3>(sp =>
         {

@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain;
 using Listings.Domain.Entities;
 using Listings.Domain.Enums;
 
@@ -67,7 +68,7 @@ public interface ICarRepository
 {
     Task<Car?> GetByIdAsync(Guid id, bool includeDetails = true, CancellationToken cancellationToken = default);
     Task<Car?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Car>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Car> Items, int TotalCount)> GetBySellerIdAsync(Guid sellerId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
     Task<int> CountActiveAsync(CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Car> Items, int TotalCount)> SearchAsync(CarSearchCriteria criteria, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Car> Items, int TotalCount)> GetAllForAdminAsync(CarStatus? status, int page, int pageSize, CancellationToken cancellationToken = default);
@@ -75,7 +76,7 @@ public interface ICarRepository
     Task<TResult> ExecuteWithCarLockAsync<TResult>(
         Guid carId,
         Func<Car?, CancellationToken, Task<TResult>> action,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default) where TResult : Result;
     Task AddAsync(Car car, CancellationToken cancellationToken = default);
     void Remove(Car car);
 }
@@ -84,7 +85,7 @@ public interface IFavouriteRepository
 {
     Task<bool> ExistsAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default);
     Task<UserFavouriteCar?> GetAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Car>> GetUserFavouritesAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Car> Items, int TotalCount)> GetUserFavouritesAsync(Guid userId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
     Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default);
     void Remove(UserFavouriteCar favourite);
 }

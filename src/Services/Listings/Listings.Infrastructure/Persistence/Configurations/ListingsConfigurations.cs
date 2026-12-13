@@ -81,8 +81,12 @@ public sealed class CarConfiguration : IEntityTypeConfiguration<Car>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(c => c.Status);
-        builder.HasIndex(c => c.CreatedAtUtc);
-        builder.HasIndex(c => c.Price);
+        builder.HasIndex(c => c.CreatedAtUtc)
+            .HasFilter("\"Status\" = 0")
+            .HasDatabaseName("ix_cars_active_created_at");
+        builder.HasIndex(c => c.Price)
+            .HasFilter("\"Status\" = 0")
+            .HasDatabaseName("ix_cars_active_price");
         builder.Ignore(c => c.DomainEvents);
     }
 }

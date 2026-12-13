@@ -178,6 +178,17 @@ public sealed class IdentityTests
         var raceReplay = await handler.Handle(new RefreshSessionCommand("old-raw"), default);
         Assert.True(raceReplay.IsFailure);
         Assert.Equal(IdentityErrors.InvalidRefreshToken, raceReplay.Error);
+
+        // Reuse detection: replaying an already-revoked but unexpired token revokes ALL user sessions
+        var revokedUnexpired = RefreshToken.Create(user.Id, "reused-hash", DateTime.UtcNow.AddDays(5));
+        revokedUnexpired.Revoke();
+        refreshRepo.GetByTokenAsync("reused-hash", Arg.Any<CancellationToken>()).Returns(revokedUnexpired);
+        jwt.HashRefreshToken("reused-raw").Returns("reused-hash");
+
+        var reuseResult = await handler.Handle(new RefreshSessionCommand("reused-raw"), default);
+        Assert.True(reuseResult.IsFailure);
+        Assert.Equal(IdentityErrors.InvalidRefreshToken, reuseResult.Error);
+        await refreshRepo.Received(1).RevokeAllForUserAsync(user.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
