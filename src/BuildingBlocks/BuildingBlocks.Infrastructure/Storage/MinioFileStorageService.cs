@@ -2,21 +2,44 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SkiaSharp;
 
 namespace BuildingBlocks.Infrastructure.Storage;
 
-public sealed class MinioFileStorageService : IFileStorageService
+public sealed class MinioPublicUrlResolver(IOptions<MinioOptions> options) : IFileUrlResolver
 {
-    private readonly IAmazonS3 _s3Client;
-    private readonly MinioOptions _options;
+    private readonly MinioOptions _options = options.Value;
 
-    public MinioFileStorageService(IAmazonS3 s3Client, IOptions<MinioOptions> options)
+    public string? Resolve(string? fileKeyOrUrl)
     {
-        _s3Client = s3Client;
-        _options = options.Value;
+        if (string.IsNullOrWhiteSpace(fileKeyOrUrl))
+        {
+            return null;
+        }
+
+        if (fileKeyOrUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            fileKeyOrUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return fileKeyOrUrl;
+        }
+
+        var baseUrl = string.IsNullOrWhiteSpace(_options.PublicUrl)
+            ? _options.Endpoint.TrimEnd('/')
+            : _options.PublicUrl.TrimEnd('/');
+
+        return $"{baseUrl}/{_options.BucketName}/{fileKeyOrUrl.TrimStart('/')}";
     }
+}
+
+public sealed class MinioFileStorageService(
+    IAmazonS3 s3Client,
+    IOptions<MinioOptions> options,
+    ILogger<MinioFileStorageService> logger) : IFileStorageService
+{
+    private const int MaxStoredDimension = 2048;
+    private readonly MinioOptions _options = options.Value;
 
     public async Task<Result<string>> UploadImageAsync(
         FileUpload file,
@@ -35,13 +58,36 @@ public sealed class MinioFileStorageService : IFileStorageService
             await file.Content.CopyToAsync(inputBuffer, cancellationToken);
             inputBuffer.Position = 0;
 
-            using var bitmap = SKBitmap.Decode(inputBuffer);
-            if (bitmap is null)
+            using (var codec = SKCodec.Create(inputBuffer))
             {
-                return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
+                if (codec is null)
+                {
+                    return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
+                }
+
+                var info = codec.Info;
+                if (info.Width <= 0 || info.Height <= 0 ||
+                    info.Width > AllowedImageTypes.MaxImageDimension ||
+                    info.Height > AllowedImageTypes.MaxImageDimension ||
+                    (long)info.Width * info.Height > AllowedImageTypes.MaxImagePixels)
+                {
+                    return Error.Validation(
+                        "Storage.ImageDimensionsTooLarge",
+                        $"Image dimensions must not exceed {AllowedImageTypes.MaxImageDimension}px per side or 32 megapixels.");
+                }
             }
 
-            using var image = SKImage.FromBitmap(bitmap);
+            inputBuffer.Position = 0;
+            using var decoded = SKBitmap.Decode(inputBuffer);
+            if (decoded is null)
+            {
+                return Error.Validation("Storage.InvalidImage", "The uploaded file could not be decoded as an image.");
+            }
+
+            using var resized = ResizeIfNeeded(decoded);
+            var targetBitmap = resized ?? decoded;
+
+            using var image = SKImage.FromBitmap(targetBitmap);
             var skFormat = format == ImageFormat.Png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg;
             using var encoded = image.Encode(skFormat, jpegQuality);
             if (encoded is null)
@@ -59,36 +105,62 @@ public sealed class MinioFileStorageService : IFileStorageService
                 ContentType = contentType
             };
 
-            await _s3Client.PutObjectAsync(putRequest, cancellationToken);
-
-            var baseUrl = string.IsNullOrWhiteSpace(_options.PublicUrl)
-                ? _options.Endpoint.TrimEnd('/')
-                : _options.PublicUrl.TrimEnd('/');
-
-            return $"{baseUrl}/{_options.BucketName}/{objectKey}";
+            await s3Client.PutObjectAsync(putRequest, cancellationToken);
+            return objectKey;
         }
     }
 
-    public async Task DeleteAsync(string fileUrl, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(string fileKeyOrUrl, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(fileUrl))
+        if (string.IsNullOrWhiteSpace(fileKeyOrUrl))
         {
             return;
         }
 
-        var marker = $"/{_options.BucketName}/";
-        var markerIndex = fileUrl.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-        if (markerIndex < 0)
-        {
-            return;
-        }
-
-        var objectKey = fileUrl[(markerIndex + marker.Length)..];
+        var objectKey = ExtractObjectKey(fileKeyOrUrl);
         if (string.IsNullOrWhiteSpace(objectKey))
         {
             return;
         }
 
-        await _s3Client.DeleteObjectAsync(_options.BucketName, objectKey, cancellationToken);
+        try
+        {
+            await s3Client.DeleteObjectAsync(_options.BucketName, objectKey, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to delete object {ObjectKey} from bucket {Bucket}.", objectKey, _options.BucketName);
+        }
+    }
+
+    private string ExtractObjectKey(string fileKeyOrUrl)
+    {
+        if (!fileKeyOrUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !fileKeyOrUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return fileKeyOrUrl.TrimStart('/');
+        }
+
+        var marker = $"/{_options.BucketName}/";
+        var markerIndex = fileKeyOrUrl.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        return markerIndex >= 0 ? fileKeyOrUrl[(markerIndex + marker.Length)..] : string.Empty;
+    }
+
+    private static SKBitmap? ResizeIfNeeded(SKBitmap source)
+    {
+        if (source.Width <= MaxStoredDimension && source.Height <= MaxStoredDimension)
+        {
+            return null;
+        }
+
+        var scale = Math.Min((double)MaxStoredDimension / source.Width, (double)MaxStoredDimension / source.Height);
+        var newWidth = Math.Max(1, (int)Math.Round(source.Width * scale));
+        var newHeight = Math.Max(1, (int)Math.Round(source.Height * scale));
+
+        return source.Resize(new SKImageInfo(newWidth, newHeight), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
     }
 }

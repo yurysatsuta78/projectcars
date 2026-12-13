@@ -53,6 +53,7 @@ public sealed class UpdateCarCommandValidator : AbstractValidator<UpdateCarComma
 public sealed class UpdateCarCommandHandler(
     ICarRepository carRepository,
     IReferenceReplicaRepository referenceRepository,
+    IFileUrlResolver urlResolver,
     IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateCarCommand, CarDto>
 {
@@ -101,7 +102,7 @@ public sealed class UpdateCarCommandHandler(
             request.CityId);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return CarMapper.ToDto(car);
+        return CarMapper.ToDto(car, urlResolver);
     }
 }
 
@@ -201,6 +202,7 @@ public sealed class AddCarImagesCommandValidator : AbstractValidator<AddCarImage
 public sealed class AddCarImagesCommandHandler(
     ICarRepository carRepository,
     IFileStorageService fileStorage,
+    IFileUrlResolver urlResolver,
     IUnitOfWork unitOfWork)
     : ICommandHandler<AddCarImagesCommand, IReadOnlyList<CarImageDto>>
 {
@@ -248,7 +250,7 @@ public sealed class AddCarImagesCommandHandler(
 
             return car.Images
                 .OrderBy(i => i.SortOrder)
-                .Select(i => new CarImageDto(i.Id, i.ImageUrl, i.SortOrder, i.IsMain))
+                .Select(i => new CarImageDto(i.Id, urlResolver.Resolve(i.ImageUrl) ?? i.ImageUrl, i.SortOrder, i.IsMain))
                 .ToArray();
         }
         catch

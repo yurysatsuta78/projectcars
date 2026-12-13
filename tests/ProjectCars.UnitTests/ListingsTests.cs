@@ -55,7 +55,7 @@ public sealed class ListingsTests
         var carRepo = Substitute.For<ICarRepository>();
         carRepo.GetByIdAsync(car.Id, true, Arg.Any<CancellationToken>()).Returns(car);
 
-        var handler = new GetCarByIdQueryHandler(carRepo);
+        var handler = new GetCarByIdQueryHandler(carRepo, Substitute.For<IFileUrlResolver>());
 
         var guestResult = await handler.Handle(new GetCarByIdQuery(car.Id, ActorUserId: null, IsAdmin: false), default);
         Assert.True(guestResult.IsFailure);
@@ -79,6 +79,7 @@ public sealed class ListingsTests
             Substitute.For<ICarRepository>(),
             refRepo,
             Substitute.For<IFileStorageService>(),
+            Substitute.For<IFileUrlResolver>(),
             Substitute.For<IUnitOfWork>());
 
         using var img = new FileUpload(new MemoryStream([1, 2, 3]), "car.jpg", "image/jpeg", 100);
@@ -114,7 +115,7 @@ public sealed class ListingsTests
         var carRepo = Substitute.For<ICarRepository>();
         var uow = Substitute.For<IUnitOfWork>();
 
-        var handler = new CreateCarCommandHandler(carRepo, refRepo, fileStorage, uow);
+        var handler = new CreateCarCommandHandler(carRepo, refRepo, fileStorage, Substitute.For<IFileUrlResolver>(), uow);
 
         using var img = new FileUpload(new MemoryStream([1, 2, 3]), "car.jpg", "image/jpeg", 100);
         var command = new CreateCarCommand(

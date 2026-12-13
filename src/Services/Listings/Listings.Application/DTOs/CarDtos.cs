@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Storage;
 using Listings.Domain.Entities;
 using Listings.Domain.Enums;
 using Listings.Domain.ValueObjects;
@@ -42,7 +43,7 @@ public sealed record CarDto(
 
 public static class CarMapper
 {
-    public static CarDto ToDto(Car car) =>
+    public static CarDto ToDto(Car car, IFileUrlResolver? urlResolver = null) =>
         new(
             car.Id,
             car.Price,
@@ -77,6 +78,10 @@ public static class CarMapper
             car.Seller?.PhoneNumber,
             car.Images
                 .OrderBy(i => i.SortOrder)
-                .Select(i => new CarImageDto(i.Id, i.ImageUrl, i.SortOrder, i.IsMain))
+                .Select(i => new CarImageDto(
+                    i.Id,
+                    urlResolver?.Resolve(i.ImageUrl) ?? i.ImageUrl,
+                    i.SortOrder,
+                    i.IsMain))
                 .ToArray());
 }

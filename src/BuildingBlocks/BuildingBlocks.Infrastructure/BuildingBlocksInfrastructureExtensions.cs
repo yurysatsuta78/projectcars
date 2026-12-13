@@ -30,6 +30,7 @@ public static class BuildingBlocksInfrastructureExtensions
             return new AmazonS3Client(credentials, config);
         });
 
+        services.AddSingleton<IFileUrlResolver, MinioPublicUrlResolver>();
         services.AddScoped<IFileStorageService, MinioFileStorageService>();
         return services;
     }

@@ -31,7 +31,8 @@ public static class VehicleCatalogEndpoints
             ISender sender,
             CancellationToken ct) =>
         {
-            var result = await sender.Send(new CreateBrandCommand(name, image.ToFileUpload()), ct);
+            using var upload = image.ToFileUpload();
+            var result = await sender.Send(new CreateBrandCommand(name, upload), ct);
             return result.ToCreatedHttpResult(b => $"/api/v1/brands/{b.Id}");
         })
         .RequireAuthorization(JwtAuthExtensions.RequireAdminPolicy)
@@ -44,7 +45,8 @@ public static class VehicleCatalogEndpoints
             ISender sender,
             CancellationToken ct) =>
         {
-            var result = await sender.Send(new UpdateBrandCommand(id, name, image?.ToFileUpload()), ct);
+            using var upload = image?.ToFileUpload();
+            var result = await sender.Send(new UpdateBrandCommand(id, name, upload), ct);
             return result.ToHttpResult();
         })
         .RequireAuthorization(JwtAuthExtensions.RequireAdminPolicy)
@@ -97,8 +99,9 @@ public static class VehicleCatalogEndpoints
             ISender sender,
             CancellationToken ct) =>
         {
+            using var upload = image.ToFileUpload();
             var result = await sender.Send(
-                new CreateGenerationCommand(name, restyling, startYear, endYear, modelId, image.ToFileUpload()),
+                new CreateGenerationCommand(name, restyling, startYear, endYear, modelId, upload),
                 ct);
             return result.ToCreatedHttpResult(g => $"/api/v1/generations/{g.Id}");
         })
@@ -115,8 +118,9 @@ public static class VehicleCatalogEndpoints
             ISender sender,
             CancellationToken ct) =>
         {
+            using var upload = image?.ToFileUpload();
             var result = await sender.Send(
-                new UpdateGenerationCommand(id, name, restyling, startYear, endYear, image?.ToFileUpload()),
+                new UpdateGenerationCommand(id, name, restyling, startYear, endYear, upload),
                 ct);
             return result.ToHttpResult();
         })
