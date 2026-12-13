@@ -10,6 +10,7 @@
 *.userosscache
 *.sln.docstates
 *.png
+!postman/assets/*.png
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -363,3 +364,13 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /projectcars/wwwroot/images/cars
+
+# Local AI agent rules
+GEMINI.md
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*credentials*.json
+*secret*.json
