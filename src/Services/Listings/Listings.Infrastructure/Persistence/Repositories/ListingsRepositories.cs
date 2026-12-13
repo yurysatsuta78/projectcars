@@ -82,15 +82,15 @@ public sealed class CarRepository(ListingsDbContext dbContext) : ICarRepository
         if (criteria.MinYear.HasValue) query = query.Where(c => c.ProdYear >= criteria.MinYear.Value);
         if (criteria.MaxYear.HasValue) query = query.Where(c => c.ProdYear <= criteria.MaxYear.Value);
 
-        if (!string.IsNullOrWhiteSpace(criteria.TransmissionType)) query = query.Where(c => c.TransmissionType == criteria.TransmissionType);
-        if (!string.IsNullOrWhiteSpace(criteria.BodyType)) query = query.Where(c => c.BodyType == criteria.BodyType);
-        if (!string.IsNullOrWhiteSpace(criteria.EngineType)) query = query.Where(c => c.EngineType == criteria.EngineType);
-        if (!string.IsNullOrWhiteSpace(criteria.DriveTrain)) query = query.Where(c => c.DriveTrain == criteria.DriveTrain);
-        if (!string.IsNullOrWhiteSpace(criteria.Color)) query = query.Where(c => c.Color == criteria.Color);
-        if (!string.IsNullOrWhiteSpace(criteria.InteriorColor)) query = query.Where(c => c.InteriorColor == criteria.InteriorColor);
-        if (!string.IsNullOrWhiteSpace(criteria.InteriorMaterial)) query = query.Where(c => c.InteriorMaterial == criteria.InteriorMaterial);
-        if (!string.IsNullOrWhiteSpace(criteria.CarState)) query = query.Where(c => c.CarState == criteria.CarState);
-        if (!string.IsNullOrWhiteSpace(criteria.RegistrationCountry)) query = query.Where(c => c.RegistrationCountry == criteria.RegistrationCountry);
+        if (!string.IsNullOrWhiteSpace(criteria.TransmissionType)) { var v = criteria.TransmissionType.Trim().ToLower(); query = query.Where(c => c.TransmissionType.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.BodyType)) { var v = criteria.BodyType.Trim().ToLower(); query = query.Where(c => c.BodyType.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.EngineType)) { var v = criteria.EngineType.Trim().ToLower(); query = query.Where(c => c.EngineType.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.DriveTrain)) { var v = criteria.DriveTrain.Trim().ToLower(); query = query.Where(c => c.DriveTrain.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.Color)) { var v = criteria.Color.Trim().ToLower(); query = query.Where(c => c.Color.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.InteriorColor)) { var v = criteria.InteriorColor.Trim().ToLower(); query = query.Where(c => c.InteriorColor.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.InteriorMaterial)) { var v = criteria.InteriorMaterial.Trim().ToLower(); query = query.Where(c => c.InteriorMaterial.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.CarState)) { var v = criteria.CarState.Trim().ToLower(); query = query.Where(c => c.CarState.ToLower() == v); }
+        if (!string.IsNullOrWhiteSpace(criteria.RegistrationCountry)) { var v = criteria.RegistrationCountry.Trim().ToLower(); query = query.Where(c => c.RegistrationCountry.ToLower() == v); }
         if (!string.IsNullOrWhiteSpace(criteria.SearchText))
         {
             var escaped = criteria.SearchText.Trim()

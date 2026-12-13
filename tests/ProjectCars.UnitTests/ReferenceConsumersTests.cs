@@ -124,23 +124,35 @@ public sealed class ReferenceConsumersTests
     }
 
     [Fact]
-    public async Task UserProfileUpdatedConsumer_UpsertsSellerReplica()
+    public async Task UserProfileUpdatedConsumer_UpsertsSellerReplica_AndIgnoresStaleOutOfOrderEvents()
     {
         await using var db = CreateDbContext();
         var userId = Guid.NewGuid();
+        var t1 = new DateTime(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc);
+        var t2 = t1.AddMinutes(5);
+        var tOlder = t1.AddMinutes(-5);
 
         var consumer = new UserProfileUpdatedConsumer(db);
-        await consumer.Consume(CreateContext(new UserProfileUpdatedEvent(userId, "Ivan", "Petrov", "+375291112233")));
+        await consumer.Consume(CreateContext(new UserProfileUpdatedEvent(userId, "Ivan", "Petrov", "+375291112233", t1)));
 
         var created = await db.Sellers.FindAsync(userId);
         Assert.NotNull(created);
         Assert.Equal("Ivan", created!.Name);
         Assert.Equal("+375291112233", created.PhoneNumber);
+        Assert.Equal(t1, created.UpdatedAtUtc);
 
-        await consumer.Consume(CreateContext(new UserProfileUpdatedEvent(userId, "Ivan", "Sidorov", "+375299998877")));
-
+        // Newer event updates replica
+        await consumer.Consume(CreateContext(new UserProfileUpdatedEvent(userId, "Ivan", "Sidorov", "+375299998877", t2)));
         var updated = await db.Sellers.FindAsync(userId);
         Assert.Equal("Sidorov", updated!.Surname);
         Assert.Equal("+375299998877", updated.PhoneNumber);
+        Assert.Equal(t2, updated.UpdatedAtUtc);
+
+        // Out-of-order older event MUST be ignored
+        await consumer.Consume(CreateContext(new UserProfileUpdatedEvent(userId, "Stale", "Name", "+375290000000", tOlder)));
+        var stillLatest = await db.Sellers.FindAsync(userId);
+        Assert.Equal("Sidorov", stillLatest!.Surname);
+        Assert.Equal("+375299998877", stillLatest.PhoneNumber);
+        Assert.Equal(t2, stillLatest.UpdatedAtUtc);
     }
 }

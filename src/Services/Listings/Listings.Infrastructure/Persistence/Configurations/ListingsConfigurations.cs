@@ -87,6 +87,12 @@ public sealed class CarConfiguration : IEntityTypeConfiguration<Car>
         builder.HasIndex(c => c.Price)
             .HasFilter("\"Status\" = 0")
             .HasDatabaseName("ix_cars_active_price");
+        builder.HasIndex(c => c.ProdYear)
+            .HasFilter("\"Status\" = 0")
+            .HasDatabaseName("ix_cars_active_prod_year");
+        builder.HasIndex(c => c.Mileage)
+            .HasFilter("\"Status\" = 0")
+            .HasDatabaseName("ix_cars_active_mileage");
         builder.Ignore(c => c.DomainEvents);
     }
 }

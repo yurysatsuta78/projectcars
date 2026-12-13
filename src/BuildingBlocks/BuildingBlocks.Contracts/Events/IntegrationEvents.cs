@@ -10,7 +10,8 @@ public sealed record UserProfileUpdatedEvent(
     Guid UserId,
     string Name,
     string Surname,
-    string PhoneNumber);
+    string PhoneNumber,
+    DateTime OccurredAtUtc);
 
 public sealed record BrandUpsertedEvent(
     Guid BrandId,

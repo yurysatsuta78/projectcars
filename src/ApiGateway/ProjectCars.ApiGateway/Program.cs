@@ -4,7 +4,6 @@ using BuildingBlocks.Web.Middleware;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
-using Serilog.Context;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -90,31 +89,8 @@ builder.Services
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
-
-app.Use(async (context, next) =>
-{
-    const string headerName = "X-Correlation-Id";
-    var correlationId = context.Request.Headers[headerName].FirstOrDefault();
-    if (string.IsNullOrWhiteSpace(correlationId))
-    {
-        correlationId = Guid.NewGuid().ToString("N");
-        context.Request.Headers[headerName] = correlationId;
-    }
-
-    context.TraceIdentifier = correlationId;
-    context.Response.OnStarting(() =>
-    {
-        context.Response.Headers[headerName] = correlationId;
-        return Task.CompletedTask;
-    });
-
-    using (LogContext.PushProperty("CorrelationId", correlationId))
-    {
-        await next();
-    }
-});
-
 app.UseSerilogRequestLogging();
 app.UseCors();
 app.UseRateLimiter();

@@ -17,6 +17,8 @@ public sealed class RefreshSessionCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<RefreshSessionCommand, AuthResultDto>
 {
+    private static readonly TimeSpan ReuseGraceWindow = TimeSpan.FromSeconds(10);
+
     public async Task<Result<AuthResultDto>> Handle(
         RefreshSessionCommand request,
         CancellationToken cancellationToken)
@@ -35,8 +37,12 @@ public sealed class RefreshSessionCommandHandler(
 
         if (!existingToken.IsActive)
         {
-            // Reuse detection: an already-revoked but unexpired token indicates possible session theft.
-            if (existingToken.RevokedAtUtc is not null && existingToken.ExpiresAtUtc > DateTime.UtcNow)
+            // Reuse detection with 10s grace window: tolerates multi-tab / network retry races
+            // while revoking all sessions if an already-revoked token is replayed later.
+            var now = DateTime.UtcNow;
+            if (existingToken.RevokedAtUtc is not null &&
+                existingToken.ExpiresAtUtc > now &&
+                now - existingToken.RevokedAtUtc.Value > ReuseGraceWindow)
             {
                 await refreshTokenRepository.RevokeAllForUserAsync(existingToken.UserId, cancellationToken);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
