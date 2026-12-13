@@ -58,27 +58,30 @@ public sealed class MinioFileStorageService(
             await file.Content.CopyToAsync(inputBuffer, cancellationToken);
             inputBuffer.Position = 0;
 
-            using (var codec = SKCodec.Create(inputBuffer))
+            using var skData = SKData.Create(inputBuffer);
+            if (skData is null || skData.IsEmpty)
             {
-                if (codec is null)
-                {
-                    return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
-                }
-
-                var info = codec.Info;
-                if (info.Width <= 0 || info.Height <= 0 ||
-                    info.Width > AllowedImageTypes.MaxImageDimension ||
-                    info.Height > AllowedImageTypes.MaxImageDimension ||
-                    (long)info.Width * info.Height > AllowedImageTypes.MaxImagePixels)
-                {
-                    return Error.Validation(
-                        "Storage.ImageDimensionsTooLarge",
-                        $"Image dimensions must not exceed {AllowedImageTypes.MaxImageDimension}px per side or 32 megapixels.");
-                }
+                return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
             }
 
-            inputBuffer.Position = 0;
-            using var decoded = SKBitmap.Decode(inputBuffer);
+            using var codec = SKCodec.Create(skData);
+            if (codec is null)
+            {
+                return Error.Validation("Storage.InvalidImage", "The uploaded file is not a valid or supported image.");
+            }
+
+            var info = codec.Info;
+            if (info.Width <= 0 || info.Height <= 0 ||
+                info.Width > AllowedImageTypes.MaxImageDimension ||
+                info.Height > AllowedImageTypes.MaxImageDimension ||
+                (long)info.Width * info.Height > AllowedImageTypes.MaxImagePixels)
+            {
+                return Error.Validation(
+                    "Storage.ImageDimensionsTooLarge",
+                    $"Image dimensions must not exceed {AllowedImageTypes.MaxImageDimension}px per side or 32 megapixels.");
+            }
+
+            using var decoded = SKBitmap.Decode(codec);
             if (decoded is null)
             {
                 return Error.Validation("Storage.InvalidImage", "The uploaded file could not be decoded as an image.");
