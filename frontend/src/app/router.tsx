@@ -30,6 +30,9 @@ const FavouritesPage = lazy(() =>
     default: m.FavouritesPage,
   })),
 );
+const ProfilePage = lazy(() =>
+  import('@/features/profile/components/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
 
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;
@@ -59,6 +62,10 @@ export const router = createBrowserRouter([
       {
         path: 'favourites',
         element: <RequireAuth>{withSuspense(<FavouritesPage />)}</RequireAuth>,
+      },
+      {
+        path: 'profile',
+        element: <RequireAuth>{withSuspense(<ProfilePage />)}</RequireAuth>,
       },
       {
         path: 'login',
