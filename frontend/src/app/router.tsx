@@ -4,6 +4,7 @@ import { AppLayout } from '@/app/layout/AppLayout';
 import { NotFoundPage } from '@/app/layout/NotFoundPage';
 import { RouteFallback } from '@/app/layout/RouteFallback';
 import { GuestOnly } from '@/features/auth/components/AuthGuards';
+import { CatalogPage } from '@/features/listings/components/CatalogPage';
 
 const LoginPage = lazy(() =>
   import('@/features/auth/components/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -23,7 +24,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <div className="py-12 text-center text-zinc-400">ProjectCars</div>,
+        element: <CatalogPage />,
       },
       {
         path: 'login',
