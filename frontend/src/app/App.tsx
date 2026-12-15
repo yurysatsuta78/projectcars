@@ -1,11 +1,27 @@
+import { RouterProvider } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
+import { ErrorBoundary } from '@/app/ErrorBoundary';
+import { queryClient } from '@/app/queryClient';
+import { router } from '@/app/router';
+import { CurrencyProvider } from '@/shared/config/currency';
+import { ToastProvider } from '@/shared/ui';
+import { AuthProvider } from '@/features/auth/hooks/AuthContext';
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <h1 className="text-gold-gradient text-3xl font-extrabold">ProjectCars</h1>
-      </div>
-    </MotionConfig>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={queryClient}>
+          <CurrencyProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <RouterProvider router={router} />
+              </AuthProvider>
+            </ToastProvider>
+          </CurrencyProvider>
+        </QueryClientProvider>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }
