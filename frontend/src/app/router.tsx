@@ -3,7 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/app/layout/AppLayout';
 import { NotFoundPage } from '@/app/layout/NotFoundPage';
 import { RouteFallback } from '@/app/layout/RouteFallback';
-import { GuestOnly, RequireAuth } from '@/features/auth/components/AuthGuards';
+import { GuestOnly, RequireAdmin, RequireAuth } from '@/features/auth/components/AuthGuards';
 import { CatalogPage } from '@/features/listings/components/CatalogPage';
 
 const LoginPage = lazy(() =>
@@ -32,6 +32,9 @@ const FavouritesPage = lazy(() =>
 );
 const ProfilePage = lazy(() =>
   import('@/features/profile/components/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const AdminPage = lazy(() =>
+  import('@/features/admin/components/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
 
 function withSuspense(node: ReactNode) {
@@ -66,6 +69,10 @@ export const router = createBrowserRouter([
       {
         path: 'profile',
         element: <RequireAuth>{withSuspense(<ProfilePage />)}</RequireAuth>,
+      },
+      {
+        path: 'admin',
+        element: <RequireAdmin>{withSuspense(<AdminPage />)}</RequireAdmin>,
       },
       {
         path: 'login',
