@@ -268,6 +268,16 @@ public sealed class FavouriteRepository(ListingsDbContext dbContext) : IFavourit
         return (favourites.Select(f => f.Car!).ToList(), totalCount);
     }
 
+    public async Task<IReadOnlyList<Guid>> GetUserFavouriteIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.FavouriteCars
+            .AsNoTracking()
+            .Where(f => f.UserId == userId && f.Car != null && f.Car.Status == CarStatus.Active)
+            .OrderByDescending(f => f.AddedAtUtc)
+            .Select(f => f.CarId)
+            .ToListAsync(cancellationToken);
+
     public async Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default) =>
         await dbContext.FavouriteCars.AddAsync(favourite, cancellationToken);
 

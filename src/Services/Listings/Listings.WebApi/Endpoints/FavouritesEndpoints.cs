@@ -21,6 +21,14 @@ public static class FavouritesEndpoints
             return (await sender.Send(new GetUserFavouritesQuery(userId.Value, page ?? 1, pageSize ?? 20), ct)).ToHttpResult();
         });
 
+        group.MapGet("/ids", async (ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            return (await sender.Send(new GetUserFavouriteIdsQuery(userId.Value), ct)).ToHttpResult();
+        });
+
         group.MapPost("/{carId:guid}", async (Guid carId, ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
         {
             var userId = principal.GetUserId();

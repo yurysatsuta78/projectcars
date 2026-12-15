@@ -80,3 +80,17 @@ public sealed class GetUserFavouritesQueryHandler(
         return new PagedResult<CarDto>(dtos, totalCount, page, pageSize);
     }
 }
+
+public sealed record GetUserFavouriteIdsQuery(Guid UserId) : IQuery<IReadOnlyList<Guid>>;
+
+public sealed class GetUserFavouriteIdsQueryHandler(IFavouriteRepository favouriteRepository)
+    : IQueryHandler<GetUserFavouriteIdsQuery, IReadOnlyList<Guid>>
+{
+    public async Task<Result<IReadOnlyList<Guid>>> Handle(
+        GetUserFavouriteIdsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var ids = await favouriteRepository.GetUserFavouriteIdsAsync(request.UserId, cancellationToken);
+        return Result.Success(ids);
+    }
+}

@@ -86,6 +86,7 @@ public interface IFavouriteRepository
     Task<bool> ExistsAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default);
     Task<UserFavouriteCar?> GetAsync(Guid userId, Guid carId, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Car> Items, int TotalCount)> GetUserFavouritesAsync(Guid userId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Guid>> GetUserFavouriteIdsAsync(Guid userId, CancellationToken cancellationToken = default);
     Task AddAsync(UserFavouriteCar favourite, CancellationToken cancellationToken = default);
     void Remove(UserFavouriteCar favourite);
 }
