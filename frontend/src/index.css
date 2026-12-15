@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian-950: #090a0e;
+  --color-obsidian-900: #11131a;
+  --color-obsidian-850: #161922;
+  --color-obsidian-800: #1d212d;
+  --color-obsidian-700: #282d3d;
+  --color-obsidian-600: #383f54;
+
+  --color-ember-300: #fdba74;
+  --color-ember-400: #fb923c;
+  --color-ember-500: #f97316;
+  --color-ember-600: #ea580c;
+  --color-ember-700: #c2410c;
+
+  --color-gold-200: #fde68a;
+  --color-gold-300: #fcd34d;
+  --color-gold-400: #f5c451;
+  --color-gold-500: #d4a428;
+  --color-gold-600: #b28218;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    background-color: var(--color-obsidian-950);
+    color: #ffffff;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-obsidian-950);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(249, 115, 22, 0.14), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 85% 0%, rgba(245, 196, 81, 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-obsidian-950);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-obsidian-700);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ember-600);
+  }
+
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: none;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+}
+
+.text-gold-gradient {
+  background: linear-gradient(120deg, #fde68a 0%, #f5c451 45%, #f97316 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.surface-card {
+  background: linear-gradient(180deg, rgba(22, 25, 34, 0.92) 0%, rgba(17, 19, 26, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.surface-card-hover {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.surface-card-hover:hover {
+  border-color: rgba(245, 196, 81, 0.35);
+  box-shadow: 0 12px 32px -12px rgba(249, 115, 22, 0.22);
+}
