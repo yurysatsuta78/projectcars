@@ -17,6 +17,14 @@ const CarDetailPage = lazy(() =>
     default: m.CarDetailPage,
   })),
 );
+const CreateCarPage = lazy(() =>
+  import('@/features/listings/components/CreateCarPage').then((m) => ({
+    default: m.CreateCarPage,
+  })),
+);
+const EditCarPage = lazy(() =>
+  import('@/features/listings/components/EditCarPage').then((m) => ({ default: m.EditCarPage })),
+);
 const FavouritesPage = lazy(() =>
   import('@/features/favourites/components/FavouritesPage').then((m) => ({
     default: m.FavouritesPage,
@@ -37,8 +45,16 @@ export const router = createBrowserRouter([
         element: <CatalogPage />,
       },
       {
+        path: 'cars/new',
+        element: <RequireAuth>{withSuspense(<CreateCarPage />)}</RequireAuth>,
+      },
+      {
         path: 'cars/:id',
         element: withSuspense(<CarDetailPage />),
+      },
+      {
+        path: 'cars/:id/edit',
+        element: <RequireAuth>{withSuspense(<EditCarPage />)}</RequireAuth>,
       },
       {
         path: 'favourites',
