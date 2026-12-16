@@ -112,11 +112,13 @@ export function CatalogPage() {
       />
 
       <div id="catalog-results" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <aside className="hidden space-y-2.5 lg:col-span-3 lg:block">
-          <h2 className="text-[11px] font-bold tracking-[0.14em] text-zinc-400 uppercase">
-            Остальные фильтры
-          </h2>
-          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-4">
+        <aside className="hidden space-y-4 lg:col-span-3 lg:block">
+          <div className="flex h-10 items-center">
+            <h2 className="text-[11px] font-bold tracking-[0.14em] text-zinc-400 uppercase">
+              Остальные фильтры
+            </h2>
+          </div>
+          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto py-4 pl-4 pr-2.5">
             <CarFiltersPanel
               criteria={criteria}
               onChange={(patch) => updateCriteria(patch)}
@@ -130,7 +132,7 @@ export function CatalogPage() {
         </aside>
 
         <section className="space-y-4 lg:col-span-9">
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <p className="flex items-center gap-1 text-sm font-semibold text-zinc-300">
                 <span>Найдено:</span>
