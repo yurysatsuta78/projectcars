@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CarFront, PlusCircle, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { CarFront, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { CAR_SORT_BY, CAR_SORT_OPTIONS, type CarSortByValue } from '@/shared/config/carConstants';
+import { isApiError } from '@/shared/api/errors';
+import { cn } from '@/shared/lib/cn';
 import { formatNumber } from '@/shared/lib/formatters';
 import {
-  Badge,
   Button,
   CarCardSkeleton,
   Card,
@@ -13,10 +15,12 @@ import {
   Pagination,
   Select,
 } from '@/shared/ui';
-import { BrandStrip } from '@/features/catalog/components/BrandStrip';
+import { QuickVehicleSelector } from '@/features/catalog/components/QuickVehicleSelector';
+import { useBrands, useGenerations, useModels } from '@/features/catalog/hooks/useCatalogQueries';
 import { useFavouriteIds, useToggleFavourite } from '@/features/favourites/hooks/useFavourites';
-import { CarCard } from '@/features/listings/components/CarCard';
+import { CarCard, type CarCardViewMode } from '@/features/listings/components/CarCard';
 import { CarFiltersPanel } from '@/features/listings/components/CarFiltersPanel';
+import { CatalogHero } from '@/features/listings/components/CatalogHero';
 import { useActiveCarsCount, useSearchCars } from '@/features/listings/hooks/useCarsQueries';
 import type { CarSearchCriteria } from '@/features/listings/types/carTypes';
 import {
@@ -29,6 +33,7 @@ import {
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<CarCardViewMode>('grid');
 
   const criteria = useMemo(() => parseSearchCriteriaFromUrl(searchParams), [searchParams]);
   const activeFiltersCount = useMemo(() => countActiveFilters(criteria), [criteria]);
@@ -37,6 +42,24 @@ export function CatalogPage() {
   const carsQuery = useSearchCars(criteria);
   const favouriteIds = useFavouriteIds();
   const toggleFavourite = useToggleFavourite();
+
+  const brandsQuery = useBrands();
+  const modelsQuery = useModels(criteria.brandId, Boolean(criteria.brandId));
+  const generationsQuery = useGenerations(criteria.modelId, Boolean(criteria.modelId));
+
+  const selectionLabel = useMemo(() => {
+    const brandName = brandsQuery.data?.find((b) => b.id === criteria.brandId)?.name;
+    const modelName = modelsQuery.data?.find((m) => m.id === criteria.modelId)?.name;
+    const genName = generationsQuery.data?.find((g) => g.id === criteria.generationId)?.name;
+    return [brandName, modelName, genName].filter(Boolean).join(' ');
+  }, [
+    brandsQuery.data,
+    modelsQuery.data,
+    generationsQuery.data,
+    criteria.brandId,
+    criteria.modelId,
+    criteria.generationId,
+  ]);
 
   function updateCriteria(patch: Partial<CarSearchCriteria>, resetPage = true) {
     const next: CarSearchCriteria = {
@@ -54,80 +77,80 @@ export function CatalogPage() {
 
   function handlePageChange(nextPage: number) {
     updateCriteria({ page: nextPage }, false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function scrollToQuickSelect() {
+    document.getElementById('catalog-quick-select')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function scrollToResults() {
+    document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   const totalFound = carsQuery.data?.totalCount ?? 0;
   const cars = carsQuery.data?.items ?? [];
 
   return (
-    <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-gold-400/20 bg-gradient-to-br from-obsidian-900 via-obsidian-950 to-obsidian-900 p-6 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-ember-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-gold-400/10 blur-3xl" />
+    <div className="space-y-7">
+      <CatalogHero
+        activeCount={countQuery.data}
+        activeFiltersCount={activeFiltersCount}
+        onScrollToCatalog={scrollToQuickSelect}
+        onOpenMobileFilters={() => setMobileFiltersOpen(true)}
+      />
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <Badge variant="gold" className="w-fit">
-              <Sparkles className="h-3.5 w-3.5" />
-              {countQuery.data !== undefined
-                ? `${formatNumber(countQuery.data)} активных объявлений`
-                : 'Проверенный автокаталог'}
-            </Badge>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-              Найдите автомобиль <span className="text-gold-gradient">мечты</span> без лишнего шума
-            </h1>
-            <p className="text-sm leading-relaxed text-zinc-400 sm:text-base">
-              Гибкий подбор по характеристикам, комплектации и локации с мгновенным пересчётом цен в USD, BYN и RUB.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to="/cars/new">
-              <Button size="lg" leftIcon={<PlusCircle className="h-4.5 w-4.5" />}>
-                Продать автомобиль
-              </Button>
-            </Link>
-            <Button
-              variant="secondary"
-              size="lg"
-              className="lg:hidden"
-              leftIcon={<SlidersHorizontal className="h-4 w-4 text-ember-400" />}
-              onClick={() => setMobileFiltersOpen(true)}
-            >
-              Фильтры {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ''}
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <BrandStrip
+      <QuickVehicleSelector
         selectedBrandId={criteria.brandId}
+        selectedModelId={criteria.modelId}
+        selectedGenerationId={criteria.generationId}
         onSelectBrand={(brandId) =>
           updateCriteria({ brandId, modelId: undefined, generationId: undefined })
         }
+        onSelectModel={(modelId) => updateCriteria({ modelId, generationId: undefined })}
+        onSelectGeneration={(generationId) => updateCriteria({ generationId })}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <aside className="hidden lg:col-span-3 lg:block">
-          <Card className="sticky top-22 max-h-[calc(100vh-6.5rem)] overflow-y-auto p-5">
+      <div id="catalog-results" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <aside className="hidden space-y-2.5 lg:col-span-3 lg:block">
+          <h2 className="text-[11px] font-bold tracking-[0.14em] text-zinc-400 uppercase">
+            Остальные фильтры
+          </h2>
+          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-4">
             <CarFiltersPanel
               criteria={criteria}
               onChange={(patch) => updateCriteria(patch)}
               onReset={handleResetFilters}
               activeCount={activeFiltersCount}
+              totalFound={totalFound}
+              isSearching={carsQuery.isFetching}
+              onApply={scrollToResults}
             />
           </Card>
         </aside>
 
-        <section className="space-y-5 lg:col-span-9">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/8 bg-obsidian-900/75 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <p className="text-sm font-semibold text-zinc-300">
-                Найдено:{' '}
-                <span className="font-mono font-bold text-gold-300">
-                  {carsQuery.isPending ? '…' : formatNumber(totalFound)}
+        <section className="space-y-4 lg:col-span-9">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="flex items-center gap-1 text-sm font-semibold text-zinc-300">
+                <span>Найдено:</span>
+                <span className="relative inline-flex h-5 min-w-[1.25rem] items-center justify-center overflow-hidden font-mono font-bold text-gold-400">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={carsQuery.isPending ? 'loading' : totalFound}
+                      initial={{ y: -14, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: 14, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                      className="inline-block"
+                    >
+                      {carsQuery.isPending ? '…' : formatNumber(totalFound)}
+                    </motion.span>
+                  </AnimatePresence>
                 </span>
+                {selectionLabel && (
+                  <span className="text-zinc-400"> · {selectionLabel}</span>
+                )}
               </p>
               <Button
                 variant="secondary"
@@ -140,26 +163,73 @@ export function CatalogPage() {
               </Button>
             </div>
 
-            <div className="w-full sm:w-52">
-              <Select
-                aria-label="Сортировка"
-                value={String(criteria.sortBy ?? CAR_SORT_BY.Newest)}
-                onChange={(e) =>
-                  updateCriteria({ sortBy: Number(e.target.value) as CarSortByValue })
-                }
-                options={CAR_SORT_OPTIONS.map((opt) => ({
-                  value: String(opt.value),
-                  label: opt.label,
-                }))}
-              />
+            <div className="flex w-full items-center justify-end gap-2.5 sm:w-auto">
+              <div className="flex-1 sm:w-48 sm:flex-none">
+                <Select
+                  aria-label="Сортировка"
+                  value={String(criteria.sortBy ?? CAR_SORT_BY.Newest)}
+                  onChange={(e) =>
+                    updateCriteria({ sortBy: Number(e.target.value) as CarSortByValue })
+                  }
+                  options={CAR_SORT_OPTIONS.map((opt) => ({
+                    value: String(opt.value),
+                    label: opt.label,
+                  }))}
+                  className="h-9 rounded-lg text-xs"
+                />
+              </div>
+
+              <div
+                role="group"
+                aria-label="Вид отображения"
+                className="inline-flex h-9 items-center rounded-lg border border-white/10 bg-obsidian-900 p-0.5"
+              >
+                {(
+                  [
+                    { id: 'grid', label: 'Сетка', Icon: LayoutGrid },
+                    { id: 'list', label: 'Список', Icon: List },
+                  ] as const
+                ).map(({ id, label, Icon }) => {
+                  const active = viewMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setViewMode(id)}
+                      className={cn(
+                        'relative inline-flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors',
+                        active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200',
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="catalog-view-mode"
+                          transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                          className="absolute inset-0 rounded-md bg-obsidian-700/90"
+                        />
+                      )}
+                      <Icon className="relative z-10 h-3.5 w-3.5" />
+                      <span className="relative z-10 hidden sm:inline">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {carsQuery.isError ? (
             <EmptyState
               icon={<CarFront className="h-7 w-7" />}
-              title="Не удалось загрузить объявления"
-              description="Проверьте подключение к API Gateway и повторите попытку."
+              title={
+                isApiError(carsQuery.error) && carsQuery.error.status === 429
+                  ? 'Слишком много запросов'
+                  : 'Не удалось загрузить объявления'
+              }
+              description={
+                isApiError(carsQuery.error) && carsQuery.error.status === 429
+                  ? 'Сработал лимит запросов API Gateway. Подождите несколько секунд и нажмите «Повторить».'
+                  : 'Проверьте подключение к API Gateway и повторите попытку.'
+              }
               action={
                 <Button variant="primary" onClick={() => void carsQuery.refetch()}>
                   Повторить
@@ -183,7 +253,7 @@ export function CatalogPage() {
               }
               action={
                 activeFiltersCount > 0 ? (
-                  <Button variant="gold" onClick={handleResetFilters}>
+                  <Button variant="gold-outline" onClick={handleResetFilters}>
                     Сбросить фильтры
                   </Button>
                 ) : (
@@ -195,11 +265,18 @@ export function CatalogPage() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div
+                className={cn(
+                  viewMode === 'list'
+                    ? 'flex flex-col gap-3.5'
+                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3',
+                )}
+              >
                 {cars.map((car) => (
                   <CarCard
                     key={car.id}
                     car={car}
+                    viewMode={viewMode}
                     isFavourite={favouriteIds.has(car.id)}
                     onToggleFavourite={(carId, isFav) =>
                       toggleFavourite.mutate({ carId, isCurrentlyFavourite: isFav })
@@ -228,7 +305,7 @@ export function CatalogPage() {
         side="left"
         footer={
           <Button className="w-full" onClick={() => setMobileFiltersOpen(false)}>
-            Показать результаты ({formatNumber(totalFound)})
+            Показать результаты · {formatNumber(totalFound)} авто
           </Button>
         }
       >

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
+import { cn } from '@/shared/lib/cn';
+import { formatNumber } from '@/shared/lib/formatters';
 import { Button, Input } from '@/shared/ui';
 import { LocationCascadeSelect } from '@/features/catalog/components/LocationCascadeSelect';
-import { VehicleCascadeSelect } from '@/features/catalog/components/VehicleCascadeSelect';
 import { OptionsFiltersAccordion } from '@/features/listings/components/filters/OptionsFiltersAccordion';
 import { PriceYearFiltersSection } from '@/features/listings/components/filters/PriceYearFiltersSection';
-import { SpecsFiltersSection } from '@/features/listings/components/filters/SpecsFiltersSection';
+import {
+  SpecsFiltersSection,
+  SpecsQuickChips,
+} from '@/features/listings/components/filters/SpecsFiltersSection';
 import type { CarSearchCriteria } from '@/features/listings/types/carTypes';
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -15,6 +20,9 @@ export interface CarFiltersPanelProps {
   onChange: (patch: Partial<CarSearchCriteria>) => void;
   onReset: () => void;
   activeCount: number;
+  totalFound?: number;
+  isSearching?: boolean;
+  onApply?: () => void;
 }
 
 export function CarFiltersPanel({
@@ -22,16 +30,18 @@ export function CarFiltersPanel({
   onChange,
   onReset,
   activeCount,
+  totalFound,
+  isSearching = false,
+  onApply,
 }: CarFiltersPanelProps) {
   const [searchDraft, setSearchDraft] = useState(criteria.searchText ?? '');
+  const [showMore, setShowMore] = useState(false);
   const externalSearchText = criteria.searchText ?? '';
 
-  // Keep draft synced when URL filters are reset externally
   useEffect(() => {
     setSearchDraft(externalSearchText);
   }, [externalSearchText]);
 
-  // Debounce text search updates so typing does not spam POST /cars/search
   useEffect(() => {
     const trimmed = searchDraft.trim();
     if (trimmed === externalSearchText) return;
@@ -43,88 +53,130 @@ export function CarFiltersPanel({
     return () => window.clearTimeout(timer);
   }, [searchDraft, externalSearchText, onChange]);
 
+  const extendedActiveCount = [
+    criteria.searchText,
+    criteria.engineType,
+    criteria.driveTrain,
+    criteria.minEngineVolume,
+    criteria.maxEngineVolume,
+    criteria.minMileage,
+    criteria.carState,
+    criteria.color,
+    criteria.regionId,
+    criteria.cityId,
+  ].filter((v) => v !== undefined && v !== '').length;
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between border-b border-white/8 pb-3">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-ember-400" />
+          <SlidersHorizontal className="h-4 w-4 text-ember-500" />
           <h2 className="text-sm font-bold text-white">Фильтры</h2>
           {activeCount > 0 && (
-            <span className="rounded-full bg-ember-500/20 px-2 py-0.5 text-xs font-bold text-gold-300">
+            <span className="rounded-full bg-ember-500/20 px-1.5 py-0.5 text-[11px] font-bold text-ember-300">
               {activeCount}
             </span>
           )}
         </div>
-        {activeCount > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onReset}
-            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            className="h-8 px-2 text-xs text-ember-400 hover:text-gold-300"
-          >
-            Сбросить
-          </Button>
-        )}
-      </div>
-
-      <Input
-        placeholder="Поиск по описанию, цвету..."
-        leftIcon={<Search className="h-4 w-4" />}
-        value={searchDraft}
-        onChange={(e) => setSearchDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            onChange({ searchText: searchDraft.trim() || undefined });
-          }
-        }}
-      />
-
-      <div className="space-y-3 border-t border-white/8 pt-4">
-        <p className="text-xs font-bold tracking-wider text-gold-400/90 uppercase">Автомобиль</p>
-        <VehicleCascadeSelect
-          brandId={criteria.brandId ?? ''}
-          modelId={criteria.modelId ?? ''}
-          generationId={criteria.generationId ?? ''}
-          onBrandChange={(brandId) =>
-            onChange({
-              brandId: brandId || undefined,
-              modelId: undefined,
-              generationId: undefined,
-            })
-          }
-          onModelChange={(modelId) =>
-            onChange({
-              modelId: modelId || undefined,
-              generationId: undefined,
-            })
-          }
-          onGenerationChange={(generationId) =>
-            onChange({ generationId: generationId || undefined })
-          }
-        />
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={activeCount === 0}
+          className="cursor-pointer text-xs font-semibold text-ember-400 transition-colors hover:text-ember-300 disabled:cursor-default disabled:opacity-40"
+        >
+          Сбросить
+        </button>
       </div>
 
       <PriceYearFiltersSection criteria={criteria} onChange={onChange} />
-      <SpecsFiltersSection criteria={criteria} onChange={onChange} />
 
-      <div className="space-y-3 border-t border-white/8 pt-4">
-        <p className="text-xs font-bold tracking-wider text-gold-400/90 uppercase">Локация</p>
-        <LocationCascadeSelect
-          regionId={criteria.regionId ?? ''}
-          cityId={criteria.cityId ?? ''}
-          onRegionChange={(regionId) =>
-            onChange({
-              regionId: regionId || undefined,
-              cityId: undefined,
-            })
-          }
-          onCityChange={(cityId) => onChange({ cityId: cityId || undefined })}
-        />
+      <div className="border-t border-white/8 pt-4">
+        <SpecsQuickChips criteria={criteria} onChange={onChange} />
       </div>
 
-      <OptionsFiltersAccordion criteria={criteria} onChange={onChange} />
+      {/* Collapsible extended filters to keep sidebar crisp like the reference */}
+      <div className="border-t border-white/8 pt-3">
+        <button
+          type="button"
+          onClick={() => setShowMore((prev) => !prev)}
+          aria-expanded={showMore}
+          className="flex w-full cursor-pointer items-center justify-between py-1 text-xs font-semibold text-zinc-300 transition-colors hover:text-white"
+        >
+          <span className="flex items-center gap-1.5">
+            <span>Ещё параметры и локация</span>
+            {extendedActiveCount > 0 && (
+              <span className="rounded-full bg-gold-400/20 px-1.5 py-0.5 text-[10px] font-bold text-gold-300">
+                {extendedActiveCount}
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            className={cn(
+              'h-4 w-4 text-zinc-500 transition-transform duration-200',
+              showMore && 'rotate-180 text-ember-400',
+            )}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {showMore && (
+            <motion.div
+              key="extended-filters"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-4 pt-3">
+                <Input
+                  placeholder="Поиск по описанию, цвету..."
+                  leftIcon={<Search className="h-3.5 w-3.5" />}
+                  value={searchDraft}
+                  onChange={(e) => setSearchDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      onChange({ searchText: searchDraft.trim() || undefined });
+                    }
+                  }}
+                  className="h-9 rounded-lg text-xs"
+                />
+
+                <SpecsFiltersSection criteria={criteria} onChange={onChange} />
+
+                <div className="space-y-2.5 border-t border-white/8 pt-3">
+                  <p className="text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                    Локация
+                  </p>
+                  <LocationCascadeSelect
+                    regionId={criteria.regionId ?? ''}
+                    cityId={criteria.cityId ?? ''}
+                    onRegionChange={(regionId) =>
+                      onChange({
+                        regionId: regionId || undefined,
+                        cityId: undefined,
+                      })
+                    }
+                    onCityChange={(cityId) => onChange({ cityId: cityId || undefined })}
+                  />
+                </div>
+
+                <OptionsFiltersAccordion criteria={criteria} onChange={onChange} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {totalFound !== undefined && (
+        <div className="pt-1">
+          <Button type="button" size="md" className="w-full" onClick={onApply}>
+            {isSearching
+              ? 'Обновляем список…'
+              : `Показать результаты · ${formatNumber(totalFound)} авто`}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
