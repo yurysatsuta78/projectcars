@@ -63,8 +63,8 @@ export function Pagination({ page, totalPages, onPageChange, className }: Pagina
             className={cn(
               'flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-xl border px-3 text-sm font-semibold transition-all',
               item === page
-                ? 'border-ember-400/50 bg-ember-500 text-white shadow-md shadow-ember-600/25'
-                : 'border-white/10 bg-obsidian-900 text-zinc-300 hover:border-gold-400/40 hover:text-white',
+                ? 'border-gold-300/55 bg-gradient-to-b from-gold-300/24 to-gold-500/12 backdrop-blur-md text-gold-100 shadow-[inset_0_1px_0_rgba(255,248,220,0.3),0_6px_16px_-6px_rgba(217,155,38,0.45)]'
+                : 'border-white/10 bg-white/[0.04] backdrop-blur-sm text-zinc-300 hover:border-gold-400/40 hover:bg-white/[0.08] hover:text-white',
             )}
           >
             {item}

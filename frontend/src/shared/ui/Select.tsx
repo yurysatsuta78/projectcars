@@ -36,7 +36,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           id={selectId}
           style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none' }}
           className={cn(
-            'h-10 w-full cursor-pointer appearance-none rounded-xl border bg-obsidian-900/95 px-3.5 pr-9 text-sm text-white transition-colors focus:outline-none focus:ring-2',
+            'h-10 w-full cursor-pointer appearance-none rounded-xl border bg-obsidian-900/95 px-3.5 py-0 pr-9 text-sm leading-normal text-white transition-colors focus:outline-none focus:ring-2',
             error
               ? 'border-red-500/60 focus:border-red-400 focus:ring-red-500/20'
               : 'border-white/10 hover:border-white/20 focus:border-ember-500/80 focus:ring-ember-500/20',

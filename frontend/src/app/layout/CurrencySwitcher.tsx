@@ -18,7 +18,7 @@ export function CurrencySwitcher({
       role="group"
       aria-label="Выбор валюты"
       className={cn(
-        'inline-flex items-center rounded-xl border border-white/10 bg-obsidian-900/90 p-0.5',
+        'inline-flex items-center rounded-lg border border-white/10 bg-obsidian-900 p-0.5',
         className,
       )}
     >
@@ -30,15 +30,15 @@ export function CurrencySwitcher({
             type="button"
             onClick={() => setCurrency(item.code)}
             className={cn(
-              'relative cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold tracking-wide transition-colors',
-              isActive ? 'text-obsidian-950' : 'text-zinc-400 hover:text-white',
+              'relative cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider transition-colors',
+              isActive ? 'text-gold-300' : 'text-zinc-400 hover:text-white',
             )}
           >
             {isActive && (
               <motion.span
                 layoutId={layoutId}
-                transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                className="absolute inset-0 rounded-lg bg-gradient-to-r from-gold-400 to-ember-400"
+                transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                className="absolute inset-0 rounded-md border border-gold-400/35 bg-gold-400/15"
               />
             )}
             <span className="relative z-10">{item.label}</span>

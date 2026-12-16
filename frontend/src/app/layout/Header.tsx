@@ -12,10 +12,12 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { Button, Drawer, useToast } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
+import { useFavouriteIds } from '@/features/favourites/hooks/useFavourites';
 import { CurrencySwitcher } from '@/app/layout/CurrencySwitcher';
 
 export function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const favouriteIds = useFavouriteIds();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
@@ -29,44 +31,46 @@ export function Header() {
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+      'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors',
+      isActive ? 'text-gold-400' : 'text-zinc-300 hover:text-white',
+    );
+
+  const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
       isActive
         ? 'bg-ember-500/15 text-gold-300'
         : 'text-zinc-300 hover:bg-white/5 hover:text-white',
     );
 
+  const favCount = favouriteIds.size;
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian-950/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/8 bg-obsidian-950/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-7">
             <Link to="/" className="group flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold-400/35 bg-gradient-to-br from-ember-500/25 to-gold-400/15 text-gold-300 transition-transform duration-150 group-hover:scale-105">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold-400/40 bg-gradient-to-br from-ember-500/20 to-gold-400/15 text-gold-300 transition-transform duration-150 group-hover:scale-105">
                 <CarFront className="h-5 w-5" />
               </div>
               <div className="leading-none">
-                <span className="text-lg font-extrabold tracking-tight text-white">
+                <span className="text-[17px] font-extrabold tracking-tight text-white">
                   Project<span className="text-gold-gradient">Cars</span>
                 </span>
-                <span className="hidden text-[10px] font-semibold tracking-widest text-zinc-500 uppercase sm:block">
+                <span className="mt-0.5 hidden text-[9px] font-semibold tracking-[0.18em] text-zinc-500 uppercase sm:block">
                   Auto Marketplace
                 </span>
               </div>
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Основная навигация">
+            <nav className="hidden items-center gap-2 md:flex" aria-label="Основная навигация">
               <NavLink to="/" end className={navLinkClass}>
                 Каталог
               </NavLink>
-              {isAuthenticated && (
-                <NavLink to="/favourites" className={navLinkClass}>
-                  <Heart className="h-4 w-4 text-ember-400" />
-                  Избранное
-                </NavLink>
-              )}
               {isAdmin && (
                 <NavLink to="/admin" className={navLinkClass}>
-                  <Shield className="h-4 w-4 text-gold-400" />
+                  <Shield className="h-3.5 w-3.5 text-gold-400" />
                   Админка
                 </NavLink>
               )}
@@ -76,8 +80,23 @@ export function Header() {
           <div className="hidden items-center gap-3 md:flex">
             <CurrencySwitcher layoutId="header-currency" />
 
+            {isAuthenticated && (
+              <NavLink
+                to="/favourites"
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                    isActive ? 'text-gold-300' : 'text-zinc-300 hover:text-white',
+                  )
+                }
+              >
+                <Heart className="h-3.5 w-3.5 text-zinc-400" />
+                <span>Избранное{favCount > 0 ? ` (${favCount})` : ''}</span>
+              </NavLink>
+            )}
+
             <Link to="/cars/new">
-              <Button size="sm" leftIcon={<PlusCircle className="h-4 w-4" />}>
+              <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
                 Подать объявление
               </Button>
             </Link>
@@ -86,12 +105,12 @@ export function Header() {
               <div className="flex items-center gap-1.5 border-l border-white/10 pl-3">
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-obsidian-900 px-3 py-1.5 text-sm font-semibold text-zinc-200 transition-colors hover:border-gold-400/40 hover:text-white"
+                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-obsidian-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-gold-400/40 hover:text-white"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ember-500/20 text-xs font-bold text-gold-300">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ember-500/20 text-[11px] font-bold text-gold-300">
                     {user.name.slice(0, 1).toUpperCase()}
                   </span>
-                  <span className="max-w-[110px] truncate">{user.name}</span>
+                  <span className="max-w-[100px] truncate">{user.name}</span>
                 </Link>
                 <Button
                   variant="ghost"
@@ -99,20 +118,20 @@ export function Header() {
                   onClick={handleLogout}
                   aria-label="Выйти"
                   title="Выйти"
-                  className="h-9 w-9 text-zinc-400 hover:text-red-300"
+                  className="h-8 w-8 text-zinc-400 hover:text-red-300"
                 >
                   <LogOut className="h-4 w-4" />
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 border-l border-white/10 pl-3">
+              <div className="flex items-center gap-2 pl-1">
                 <Link to="/login">
                   <Button variant="ghost" size="sm">
                     Войти
                   </Button>
                 </Link>
                 <Link to="/register">
-                  <Button variant="gold" size="sm">
+                  <Button variant="gold-outline" size="sm">
                     Регистрация
                   </Button>
                 </Link>
@@ -145,7 +164,7 @@ export function Header() {
             to="/"
             end
             onClick={() => setMobileMenuOpen(false)}
-            className={navLinkClass}
+            className={mobileLinkClass}
           >
             Каталог автомобилей
           </NavLink>
@@ -153,7 +172,7 @@ export function Header() {
           <NavLink
             to="/cars/new"
             onClick={() => setMobileMenuOpen(false)}
-            className={navLinkClass}
+            className={mobileLinkClass}
           >
             <PlusCircle className="h-4 w-4 text-ember-400" />
             Подать объявление
@@ -164,15 +183,15 @@ export function Header() {
               <NavLink
                 to="/favourites"
                 onClick={() => setMobileMenuOpen(false)}
-                className={navLinkClass}
+                className={mobileLinkClass}
               >
                 <Heart className="h-4 w-4 text-ember-400" />
-                Избранное
+                Избранное{favCount > 0 ? ` (${favCount})` : ''}
               </NavLink>
               <NavLink
                 to="/profile"
                 onClick={() => setMobileMenuOpen(false)}
-                className={navLinkClass}
+                className={mobileLinkClass}
               >
                 <UserIcon className="h-4 w-4 text-gold-400" />
                 Личный кабинет ({user?.name})
@@ -184,7 +203,7 @@ export function Header() {
             <NavLink
               to="/admin"
               onClick={() => setMobileMenuOpen(false)}
-              className={navLinkClass}
+              className={mobileLinkClass}
             >
               <Shield className="h-4 w-4 text-gold-400" />
               Админ-панель
@@ -209,7 +228,7 @@ export function Header() {
                   </Button>
                 </Link>
                 <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="gold" className="w-full">
+                  <Button variant="gold-outline" className="w-full">
                     Регистрация
                   </Button>
                 </Link>
