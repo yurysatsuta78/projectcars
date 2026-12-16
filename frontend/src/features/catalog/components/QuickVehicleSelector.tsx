@@ -4,8 +4,9 @@ import { Check, ChevronUp, Plus, RotateCw, Search, X } from 'lucide-react';
 import { isApiError } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/cn';
 import { Button, Skeleton } from '@/shared/ui';
+import { QuickChipSection, type QuickChipItem } from '@/features/catalog/components/QuickChipSection';
 import { useBrands, useGenerations, useModels } from '@/features/catalog/hooks/useCatalogQueries';
-import type { Brand } from '@/features/catalog/types/catalogTypes';
+import type { Brand, Generation } from '@/features/catalog/types/catalogTypes';
 
 const POPULAR_BRAND_ORDER = [
   'bmw',
@@ -45,6 +46,16 @@ export interface QuickVehicleSelectorProps {
 function getBrandPriority(name: string): number {
   const idx = POPULAR_BRAND_ORDER.indexOf(name.trim().toLowerCase());
   return idx === -1 ? POPULAR_BRAND_ORDER.length : idx;
+}
+
+function formatGenerationLabel(gen: Generation): string {
+  const years =
+    gen.startYear && gen.endYear
+      ? ` (${gen.startYear}–${gen.endYear})`
+      : gen.startYear
+        ? ` (${gen.startYear}–н.в.)`
+        : '';
+  return `${gen.name}${gen.restyling ? ' рест.' : ''}${years}`;
 }
 
 interface BrandLogoTileProps {
@@ -158,6 +169,20 @@ export function QuickVehicleSelector({
     [modelsQuery.data, selectedModelId],
   );
 
+  const modelChipItems = useMemo<QuickChipItem[]>(
+    () => (modelsQuery.data ?? []).map((model) => ({ id: model.id, label: model.name })),
+    [modelsQuery.data],
+  );
+
+  const generationChipItems = useMemo<QuickChipItem[]>(
+    () =>
+      (generationsQuery.data ?? []).map((gen) => ({
+        id: gen.id,
+        label: formatGenerationLabel(gen),
+      })),
+    [generationsQuery.data],
+  );
+
   const primaryBrands = useMemo(() => {
     const top = sortedBrands.slice(0, COLLAPSED_BRAND_SLOTS);
     if (!showAllBrands && selectedBrand && !top.some((b) => b.id === selectedBrand.id)) {
@@ -197,7 +222,7 @@ export function QuickVehicleSelector({
         <div className="surface-card rounded-2xl p-4 sm:p-5">
           <div className="space-y-3">
             <div className="flex min-h-8 items-center">
-              <p className="text-xs font-semibold text-zinc-300">1. Выберите марку:</p>
+              <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
             </div>
             <div className="grid grid-cols-3 gap-2.5 pt-0.5 sm:grid-cols-5 lg:grid-cols-10">
               {Array.from({ length: 10 }).map((_, idx) => (
@@ -220,7 +245,7 @@ export function QuickVehicleSelector({
         <div className="surface-card rounded-2xl p-4 sm:p-5">
           <div className="space-y-3">
             <div className="flex min-h-8 items-center">
-              <p className="text-xs font-semibold text-zinc-300">1. Выберите марку:</p>
+              <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-obsidian-950/60 px-4 py-3">
               <p className="text-xs text-zinc-400">
@@ -270,7 +295,7 @@ export function QuickVehicleSelector({
         {/* Step 1: Brand — constant min-h-8 header prevents vertical jump on toggle */}
         <div className="space-y-3">
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-zinc-300">1. Выберите марку:</p>
+            <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
 
             <AnimatePresence initial={false}>
               {showAllBrands && (
@@ -369,7 +394,7 @@ export function QuickVehicleSelector({
           </div>
         </div>
 
-        {/* Step 2: Model */}
+        {/* Model */}
         <AnimatePresence initial={false}>
           {selectedBrand && (
             <motion.div
@@ -380,49 +405,27 @@ export function QuickVehicleSelector({
               transition={{ duration: 0.22, ease: EXPAND_EASE }}
               className="overflow-hidden"
             >
-              <div className="pt-5">
-                <div className="flex flex-col gap-2.5 border-t border-white/8 pt-4 sm:flex-row sm:items-start sm:gap-4">
-                  <span className="shrink-0 pt-1 text-xs font-semibold text-zinc-300 sm:min-w-[130px]">
-                    2. Модель {selectedBrand.name}:
-                  </span>
-
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                  {modelsQuery.isPending ? (
-                    Array.from({ length: 5 }).map((_, idx) => (
-                      <Skeleton key={idx} className="h-7 w-20 rounded-full" />
-                    ))
-                  ) : (modelsQuery.data ?? []).length === 0 ? (
-                    <span className="pt-1 text-xs text-zinc-500">
-                      Для марки {selectedBrand.name} модели пока не добавлены
-                    </span>
-                  ) : (
-                    (modelsQuery.data ?? []).map((model) => {
-                      const active = selectedModelId === model.id;
-                      return (
-                        <button
-                          key={model.id}
-                          type="button"
-                          onClick={() => onSelectModel(active ? undefined : model.id)}
-                          className={cn(
-                            'cursor-pointer rounded-full border px-3.5 py-1 text-xs font-semibold transition-all duration-150',
-                            active
-                              ? 'border-gold-300/60 bg-gradient-to-b from-gold-300/22 to-gold-500/12 backdrop-blur-sm text-gold-100 shadow-[inset_0_1px_0_rgba(255,248,220,0.24),0_0_14px_-4px_rgba(245,185,66,0.45)]'
-                              : 'border-white/10 bg-obsidian-950/70 text-zinc-300 hover:border-white/25 hover:text-white',
-                          )}
-                        >
-                          {model.name}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-                </div>
-              </div>
+              <QuickChipSection
+                key={selectedBrand.id}
+                title={`Модель ${selectedBrand.name}:`}
+                items={modelChipItems}
+                selectedId={selectedModelId}
+                isPending={modelsQuery.isPending}
+                emptyText={`Для марки ${selectedBrand.name} модели пока не добавлены`}
+                searchPlaceholder="Поиск модели..."
+                clearSearchAriaLabel="Очистить поиск модели"
+                expandLabel="Все модели"
+                emptySearchText={(query) => `Модель «${query}» не найдена`}
+                collapsedLimit={14}
+                skeletonCount={6}
+                skeletonWidthClass="w-20"
+                onSelect={onSelectModel}
+              />
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Step 3: Generation */}
+        {/* Generation */}
         <AnimatePresence initial={false}>
           {selectedModel && (
             <motion.div
@@ -433,52 +436,22 @@ export function QuickVehicleSelector({
               transition={{ duration: 0.22, ease: EXPAND_EASE }}
               className="overflow-hidden"
             >
-              <div className="pt-5">
-                <div className="flex flex-col gap-2.5 border-t border-white/8 pt-4 sm:flex-row sm:items-start sm:gap-4">
-                  <span className="shrink-0 pt-1 text-xs font-semibold text-zinc-300 sm:min-w-[130px]">
-                    3. Поколение {selectedModel.name}:
-                  </span>
-
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                  {generationsQuery.isPending ? (
-                    Array.from({ length: 4 }).map((_, idx) => (
-                      <Skeleton key={idx} className="h-7 w-32 rounded-full" />
-                    ))
-                  ) : (generationsQuery.data ?? []).length === 0 ? (
-                    <span className="pt-1 text-xs text-zinc-500">
-                      Поколения пока не добавлены
-                    </span>
-                  ) : (
-                    (generationsQuery.data ?? []).map((gen) => {
-                      const active = selectedGenerationId === gen.id;
-                      const years =
-                        gen.startYear && gen.endYear
-                          ? ` (${gen.startYear}–${gen.endYear})`
-                          : gen.startYear
-                            ? ` (${gen.startYear}–н.в.)`
-                            : '';
-                      return (
-                        <button
-                          key={gen.id}
-                          type="button"
-                          onClick={() => onSelectGeneration(active ? undefined : gen.id)}
-                          className={cn(
-                            'cursor-pointer rounded-full border px-3.5 py-1 text-xs font-semibold transition-all duration-150',
-                            active
-                              ? 'border-gold-300/60 bg-gradient-to-b from-gold-300/22 to-gold-500/12 backdrop-blur-sm text-gold-100 shadow-[inset_0_1px_0_rgba(255,248,220,0.24),0_0_14px_-4px_rgba(245,185,66,0.45)]'
-                              : 'border-white/10 bg-obsidian-950/70 text-zinc-300 hover:border-white/25 hover:text-white',
-                          )}
-                        >
-                          {gen.name}
-                          {gen.restyling ? ' рест.' : ''}
-                          {years}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-                </div>
-              </div>
+              <QuickChipSection
+                key={selectedModel.id}
+                title={`Поколение ${selectedModel.name}:`}
+                items={generationChipItems}
+                selectedId={selectedGenerationId}
+                isPending={generationsQuery.isPending}
+                emptyText="Поколения пока не добавлены"
+                searchPlaceholder="Поиск поколения..."
+                clearSearchAriaLabel="Очистить поиск поколения"
+                expandLabel="Все поколения"
+                emptySearchText={(query) => `Поколение «${query}» не найдено`}
+                collapsedLimit={8}
+                skeletonCount={4}
+                skeletonWidthClass="w-32"
+                onSelect={onSelectGeneration}
+              />
             </motion.div>
           )}
         </AnimatePresence>
