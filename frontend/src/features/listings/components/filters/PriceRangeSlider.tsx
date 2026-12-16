@@ -39,7 +39,7 @@ export function PriceRangeSlider({
   }
 
   return (
-    <div className="relative flex h-5 items-center pt-1">
+    <div className="relative mt-1 flex h-5 items-center">
       <div className="relative h-1 w-full rounded-full bg-obsidian-700">
         <div
           className="absolute h-1 rounded-full bg-gradient-to-r from-ember-500 to-ember-400"

@@ -99,6 +99,12 @@
   appearance: none;
   pointer-events: none;
   background: transparent;
+  margin: 0;
+}
+
+.dual-range-input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
 }
 
 .dual-range-input::-webkit-slider-thumb {
@@ -107,6 +113,7 @@
   pointer-events: auto;
   height: 14px;
   width: 14px;
+  margin-top: -5px;
   border-radius: 9999px;
   background: linear-gradient(180deg, #fde68a 0%, #d99b26 100%);
   border: 2px solid #0a0c10;
@@ -118,6 +125,11 @@
 .dual-range-input::-webkit-slider-thumb:hover {
   transform: scale(1.15);
   box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.38);
+}
+
+.dual-range-input::-moz-range-track {
+  height: 4px;
+  background: transparent;
 }
 
 .dual-range-input::-moz-range-thumb {
