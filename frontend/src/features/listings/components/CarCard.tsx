@@ -1,7 +1,8 @@
-import { useState, type MouseEvent } from 'react';
+import { memo, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Camera, CarFront, Eye, Heart, Repeat } from 'lucide-react';
+import { prefetchRoute } from '@/app/routePrefetch';
 import { CAR_STATUS, CAR_STATUS_META } from '@/shared/config/carConstants';
 import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { cn } from '@/shared/lib/cn';
@@ -38,7 +39,7 @@ function shortenDriveTrain(value: string): string {
   return value;
 }
 
-export function CarCard({
+export const CarCard = memo(function CarCard({
   car,
   isFavourite = false,
   onToggleFavourite,
@@ -70,7 +71,12 @@ export function CarCard({
   }
 
   return (
-    <Link to={`/cars/${car.id}`} className="group block h-full">
+    <Link
+      to={`/cars/${car.id}`}
+      onMouseEnter={() => prefetchRoute('carDetail')}
+      onFocus={() => prefetchRoute('carDetail')}
+      className="group block h-full"
+    >
       <Card
         interactive
         className={cn(
@@ -89,6 +95,7 @@ export function CarCard({
               src={mainImage}
               alt={`${title} ${car.prodYear}`}
               loading="lazy"
+              decoding="async"
               onError={() => setImageError(true)}
               className="block h-full w-full transform-gpu object-cover will-change-transform [backface-visibility:hidden] transition-transform duration-300 ease-out group-hover:scale-105"
             />
@@ -106,7 +113,7 @@ export function CarCard({
               <Badge variant={statusMeta.badgeVariant}>{statusMeta.label}</Badge>
             )}
             {car.options.isTradable && (
-              <Badge variant="gold" className="backdrop-blur-md">
+              <Badge variant="gold" className="bg-obsidian-950/85">
                 <Repeat className="h-3 w-3" />
                 Обмен
               </Badge>
@@ -121,10 +128,10 @@ export function CarCard({
               aria-label={isFavourite ? 'Убрать из избранного' : 'Добавить в избранное'}
               aria-pressed={isFavourite}
               className={cn(
-                'absolute top-2.5 right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-150',
+                'absolute top-2.5 right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150',
                 isFavourite
-                  ? 'border-red-400/50 bg-obsidian-950/80 text-red-500 shadow-lg shadow-black/40'
-                  : 'border-white/15 bg-obsidian-950/65 text-zinc-200 hover:border-white/35 hover:text-white',
+                  ? 'border-red-400/50 bg-obsidian-950/85 text-red-500 shadow-lg shadow-black/40'
+                  : 'border-white/15 bg-obsidian-950/80 text-zinc-200 hover:border-white/35 hover:text-white',
               )}
             >
               <motion.span
@@ -141,12 +148,12 @@ export function CarCard({
 
           <div className="absolute right-2.5 bottom-2 flex items-center gap-1.5">
             {isFromEurope && (
-              <span className="rounded-md border border-white/10 bg-obsidian-950/85 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-200 uppercase backdrop-blur-sm">
+              <span className="rounded-md border border-white/10 bg-obsidian-950/85 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-200 uppercase">
                 Из Европы
               </span>
             )}
             {car.images.length > 0 && (
-              <span className="flex items-center gap-1 rounded-md bg-obsidian-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300 backdrop-blur-sm">
+              <span className="flex items-center gap-1 rounded-md bg-obsidian-950/85 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300">
                 <Camera className="h-3 w-3 text-gold-400" />
                 {car.images.length}
               </span>
@@ -234,4 +241,4 @@ export function CarCard({
       </Card>
     </Link>
   );
-}
+});

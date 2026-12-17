@@ -5,37 +5,16 @@ import { NotFoundPage } from '@/app/layout/NotFoundPage';
 import { RouteFallback } from '@/app/layout/RouteFallback';
 import { GuestOnly, RequireAdmin, RequireAuth } from '@/features/auth/components/AuthGuards';
 import { CatalogPage } from '@/features/listings/components/CatalogPage';
+import { routeLoaders } from '@/app/routePrefetch';
 
-const LoginPage = lazy(() =>
-  import('@/features/auth/components/LoginPage').then((m) => ({ default: m.LoginPage })),
-);
-const RegisterPage = lazy(() =>
-  import('@/features/auth/components/RegisterPage').then((m) => ({ default: m.RegisterPage })),
-);
-const CarDetailPage = lazy(() =>
-  import('@/features/listings/components/CarDetailPage').then((m) => ({
-    default: m.CarDetailPage,
-  })),
-);
-const CreateCarPage = lazy(() =>
-  import('@/features/listings/components/CreateCarPage').then((m) => ({
-    default: m.CreateCarPage,
-  })),
-);
-const EditCarPage = lazy(() =>
-  import('@/features/listings/components/EditCarPage').then((m) => ({ default: m.EditCarPage })),
-);
-const FavouritesPage = lazy(() =>
-  import('@/features/favourites/components/FavouritesPage').then((m) => ({
-    default: m.FavouritesPage,
-  })),
-);
-const ProfilePage = lazy(() =>
-  import('@/features/profile/components/ProfilePage').then((m) => ({ default: m.ProfilePage })),
-);
-const AdminPage = lazy(() =>
-  import('@/features/admin/components/AdminPage').then((m) => ({ default: m.AdminPage })),
-);
+const LoginPage = lazy(routeLoaders.login);
+const RegisterPage = lazy(routeLoaders.register);
+const CarDetailPage = lazy(routeLoaders.carDetail);
+const CreateCarPage = lazy(routeLoaders.createCar);
+const EditCarPage = lazy(routeLoaders.editCar);
+const FavouritesPage = lazy(routeLoaders.favourites);
+const ProfilePage = lazy(routeLoaders.profile);
+const AdminPage = lazy(routeLoaders.admin);
 
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;

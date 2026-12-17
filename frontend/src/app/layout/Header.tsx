@@ -11,13 +11,12 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { Button, Drawer, useToast } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
-import { useFavouriteIds } from '@/features/favourites/hooks/useFavourites';
 import { CurrencySwitcher } from '@/app/layout/CurrencySwitcher';
 import { ThemeSwitcher } from '@/app/layout/ThemeSwitcher';
+import { prefetchRoute } from '@/app/routePrefetch';
 
 export function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
-  const favouriteIds = useFavouriteIds();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
@@ -43,8 +42,6 @@ export function Header() {
         : 'text-zinc-300 hover:bg-white/5 hover:text-white',
     );
 
-  const favCount = favouriteIds.size;
-
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-white/8 bg-obsidian-950/90 backdrop-blur-xl">
@@ -66,12 +63,22 @@ export function Header() {
                 Каталог
               </NavLink>
               {isAuthenticated && (
-                <NavLink to="/favourites" className={navLinkClass}>
-                  Избранное{favCount > 0 ? ` (${favCount})` : ''}
+                <NavLink
+                  to="/favourites"
+                  className={navLinkClass}
+                  onMouseEnter={() => prefetchRoute('favourites')}
+                  onFocus={() => prefetchRoute('favourites')}
+                >
+                  Избранное
                 </NavLink>
               )}
               {isAdmin && (
-                <NavLink to="/admin" className={navLinkClass}>
+                <NavLink
+                  to="/admin"
+                  className={navLinkClass}
+                  onMouseEnter={() => prefetchRoute('admin')}
+                  onFocus={() => prefetchRoute('admin')}
+                >
                   Админка
                 </NavLink>
               )}
@@ -82,7 +89,11 @@ export function Header() {
             <ThemeSwitcher />
             <CurrencySwitcher />
 
-            <Link to="/cars/new">
+            <Link
+              to="/cars/new"
+              onMouseEnter={() => prefetchRoute('createCar')}
+              onFocus={() => prefetchRoute('createCar')}
+            >
               <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
                 Подать объявление
               </Button>
@@ -92,6 +103,8 @@ export function Header() {
               <div className="flex items-center gap-1.5 border-l border-white/10 pl-3">
                 <Link
                   to="/profile"
+                  onMouseEnter={() => prefetchRoute('profile')}
+                  onFocus={() => prefetchRoute('profile')}
                   className="flex items-center gap-2 rounded-lg border border-white/10 bg-obsidian-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-gold-400/40 hover:text-white"
                 >
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ember-500/20 text-[11px] font-bold text-gold-300">
@@ -112,12 +125,20 @@ export function Header() {
               </div>
             ) : (
               <div className="flex items-center gap-2 pl-1">
-                <Link to="/login">
+                <Link
+                  to="/login"
+                  onMouseEnter={() => prefetchRoute('login')}
+                  onFocus={() => prefetchRoute('login')}
+                >
                   <Button variant="ghost" size="sm">
                     Войти
                   </Button>
                 </Link>
-                <Link to="/register">
+                <Link
+                  to="/register"
+                  onMouseEnter={() => prefetchRoute('register')}
+                  onFocus={() => prefetchRoute('register')}
+                >
                   <Button variant="gold-outline" size="sm">
                     Регистрация
                   </Button>
@@ -184,7 +205,7 @@ export function Header() {
                 className={mobileLinkClass}
               >
                 <Heart className="h-4 w-4 text-ember-400" />
-                Избранное{favCount > 0 ? ` (${favCount})` : ''}
+                Избранное
               </NavLink>
               <NavLink
                 to="/profile"
