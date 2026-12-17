@@ -14,6 +14,7 @@ import { Button, Drawer, useToast } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { useFavouriteIds } from '@/features/favourites/hooks/useFavourites';
 import { CurrencySwitcher } from '@/app/layout/CurrencySwitcher';
+import { ThemeSwitcher } from '@/app/layout/ThemeSwitcher';
 
 export function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
@@ -78,6 +79,7 @@ export function Header() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
+            <ThemeSwitcher />
             <CurrencySwitcher layoutId="header-currency" />
 
             {isAuthenticated && (
@@ -162,9 +164,13 @@ export function Header() {
         side="right"
       >
         <div className="flex flex-col gap-2">
-          <div className="mb-2 flex items-center justify-between rounded-xl border border-white/8 bg-obsidian-950/60 px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl border border-white/8 bg-obsidian-950/60 px-3 py-2">
             <span className="text-xs font-semibold text-zinc-400">Валюта</span>
             <CurrencySwitcher layoutId="drawer-currency" />
+          </div>
+          <div className="mb-2 space-y-2 rounded-xl border border-white/8 bg-obsidian-950/60 p-3">
+            <span className="block text-xs font-semibold text-zinc-400">Тема оформления</span>
+            <ThemeSwitcher variant="inline" />
           </div>
 
           <NavLink
