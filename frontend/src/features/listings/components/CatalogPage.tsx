@@ -84,25 +84,62 @@ export function CatalogPage() {
     document.getElementById('catalog-quick-select')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function scrollToResults() {
-    document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth' });
-  }
-
   const totalFound = carsQuery.data?.totalCount ?? 0;
   const cars = carsQuery.data?.items ?? [];
   const carsListKey = cars.map((car) => car.id).join(',');
 
+  const [cachedBrandModelCounts, setCachedBrandModelCounts] = useState<{
+    brandId?: string;
+    counts: Record<string, number>;
+  }>({ counts: {} });
+
+  if (
+    criteria.brandId &&
+    !criteria.modelId &&
+    !carsQuery.isFetching &&
+    cars.length > 0 &&
+    cachedBrandModelCounts.brandId !== criteria.brandId
+  ) {
+    const counts: Record<string, number> = {};
+    for (const car of cars) {
+      const key = car.modelName?.trim().toLowerCase();
+      if (key) {
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    setCachedBrandModelCounts({ brandId: criteria.brandId, counts });
+  }
+
+  const activeModelCounts =
+    criteria.brandId && cachedBrandModelCounts.brandId === criteria.brandId
+      ? cachedBrandModelCounts.counts
+      : undefined;
+
   return (
-    <div className="space-y-4 sm:space-y-7">
-      <CatalogHero
-        activeCount={countQuery.data}
-        onScrollToCatalog={scrollToQuickSelect}
-      />
+    <div className="space-y-3 sm:space-y-4">
+      <AnimatePresence initial={false}>
+        {activeFiltersCount === 0 && (
+          <motion.div
+            key="catalog-hero"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <CatalogHero
+              activeCount={countQuery.data}
+              onScrollToCatalog={scrollToQuickSelect}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <QuickVehicleSelector
         selectedBrandId={criteria.brandId}
         selectedModelId={criteria.modelId}
         selectedGenerationId={criteria.generationId}
+        activeModelCounts={activeModelCounts}
         onSelectBrand={(brandId) =>
           updateCriteria({ brandId, modelId: undefined, generationId: undefined })
         }
@@ -111,21 +148,13 @@ export function CatalogPage() {
       />
 
       <div id="catalog-results" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <aside className="hidden space-y-4 lg:col-span-3 lg:block">
-          <div className="flex h-10 items-center">
-            <h2 className="text-[11px] font-bold tracking-[0.14em] text-zinc-400 uppercase">
-              Остальные фильтры
-            </h2>
-          </div>
-          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto py-4 pl-4 pr-2.5">
+        <aside className="hidden lg:col-span-3 lg:block">
+          <Card className="p-4">
             <CarFiltersPanel
               criteria={criteria}
               onChange={(patch) => updateCriteria(patch)}
               onReset={handleResetFilters}
               activeCount={activeFiltersCount}
-              totalFound={totalFound}
-              isSearching={carsQuery.isFetching}
-              onApply={scrollToResults}
             />
           </Card>
         </aside>

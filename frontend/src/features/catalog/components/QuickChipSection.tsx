@@ -10,6 +10,7 @@ const EXPAND_EASE = [0.22, 1, 0.36, 1] as const;
 export interface QuickChipItem {
   id: string;
   label: string;
+  count?: number;
 }
 
 export interface QuickChipSectionProps {
@@ -164,13 +165,25 @@ export function QuickChipSection({
                         onClick={() => onSelect(active ? undefined : item.id)}
                         aria-pressed={active}
                         className={cn(
-                          'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs',
+                          'inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs',
                           active
                             ? 'border-gold-300/60 bg-gradient-to-b from-gold-300/22 to-gold-500/12 backdrop-blur-sm text-gold-100 shadow-[inset_0_1px_0_rgba(255,248,220,0.24),0_0_14px_-4px_rgba(245,185,66,0.45)]'
                             : 'border-white/10 bg-obsidian-950/70 text-zinc-300 hover:border-white/25 hover:text-white',
                         )}
                       >
-                        {item.label}
+                        <span>{item.label}</span>
+                        {item.count !== undefined && item.count > 0 && (
+                          <span
+                            className={cn(
+                              'rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums',
+                              active
+                                ? 'bg-gold-400/25 text-gold-200'
+                                : 'bg-white/8 text-zinc-400',
+                            )}
+                          >
+                            {item.count}
+                          </span>
+                        )}
                       </motion.button>
                     );
                   })}
