@@ -170,7 +170,7 @@ export function CarCard({
                 )}
               </h3>
 
-              <p className="mt-1 line-clamp-1 text-xs text-zinc-400" title={specSummary}>
+              <p className="mt-1 line-clamp-2 min-h-[2rem] text-xs leading-4 text-zinc-400" title={specSummary}>
                 {specSummary}
               </p>
 
@@ -182,11 +182,11 @@ export function CarCard({
             </div>
 
             {!isList && (
-              <div className="mt-3">
-                <p className="font-mono text-lg font-extrabold tracking-tight text-gold-400">
+              <div className="mt-2.5">
+                <p className="text-lg font-extrabold tracking-tight text-gold-400 tabular-nums">
                   {formatPrice(car.price)}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
+                <p className="mt-0.5 truncate text-[11px] text-zinc-400 tabular-nums">
                   ≈{' '}
                   {secondaryCurrencies
                     .map((item) => formatPrice(car.price, item.code))
@@ -197,16 +197,16 @@ export function CarCard({
 
             <div
               className={cn(
-                'flex items-center justify-between gap-2 text-[11px] text-zinc-500',
+                'flex items-center justify-between gap-2 text-[11px] text-zinc-400',
                 isList ? 'mt-3 pt-2' : 'mt-auto pt-3',
               )}
             >
               <span className="truncate">
-                <span className="text-zinc-400">{car.cityName ?? 'Город не указан'}</span>
+                <span className="font-medium text-zinc-300">{car.cityName ?? 'Город не указан'}</span>
                 {' · '}
                 <span>{formatRelativeDate(car.createdAtUtc)}</span>
               </span>
-              <span className="flex shrink-0 items-center gap-1">
+              <span className="flex shrink-0 items-center gap-1 text-zinc-400">
                 <Eye className="h-3 w-3" />
                 {car.viewsCount}
               </span>
@@ -216,10 +216,10 @@ export function CarCard({
           {isList && (
             <div className="mt-3 flex shrink-0 flex-col justify-between border-t border-white/8 pt-3 sm:mt-0 sm:w-44 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5 sm:text-right">
               <div>
-                <p className="font-mono text-xl font-extrabold tracking-tight text-gold-400">
+                <p className="text-xl font-extrabold tracking-tight text-gold-400 tabular-nums">
                   {formatPrice(car.price)}
                 </p>
-                <div className="mt-1 space-y-0.5 font-mono text-[11px] text-zinc-500">
+                <div className="mt-1 space-y-0.5 text-[11px] text-zinc-400 tabular-nums">
                   {secondaryCurrencies.map((item) => (
                     <p key={item.code}>≈ {formatPrice(car.price, item.code)}</p>
                   ))}

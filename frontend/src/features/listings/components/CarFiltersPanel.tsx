@@ -23,6 +23,7 @@ export interface CarFiltersPanelProps {
   totalFound?: number;
   isSearching?: boolean;
   onApply?: () => void;
+  stickyApply?: boolean;
 }
 
 export function CarFiltersPanel({
@@ -33,6 +34,7 @@ export function CarFiltersPanel({
   totalFound,
   isSearching = false,
   onApply,
+  stickyApply = false,
 }: CarFiltersPanelProps) {
   const [searchDraft, setSearchDraft] = useState(criteria.searchText ?? '');
   const [showMore, setShowMore] = useState(false);
@@ -66,7 +68,6 @@ export function CarFiltersPanel({
     criteria.driveTrain,
     criteria.minEngineVolume,
     criteria.maxEngineVolume,
-    criteria.minMileage,
     criteria.carState,
     criteria.color,
     criteria.regionId,
@@ -90,7 +91,7 @@ export function CarFiltersPanel({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleReset}
           disabled={activeCount === 0}
-          className="cursor-pointer text-xs font-semibold text-ember-400 transition-colors hover:text-ember-300 disabled:cursor-default disabled:opacity-40"
+          className="cursor-pointer text-xs font-semibold text-gold-300 transition-colors hover:text-gold-200 disabled:cursor-default disabled:text-zinc-500 disabled:opacity-70"
         >
           Сбросить
         </button>
@@ -153,9 +154,7 @@ export function CarFiltersPanel({
                 <SpecsFiltersSection key={`specs-${resetKey}`} criteria={criteria} onChange={onChange} />
 
                 <div className="space-y-2.5 border-t border-white/8 pt-3">
-                  <p className="text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
-                    Локация
-                  </p>
+                  <p className="text-xs font-semibold text-zinc-300">Локация</p>
                   <LocationCascadeSelect
                     regionId={criteria.regionId ?? ''}
                     cityId={criteria.cityId ?? ''}
@@ -177,7 +176,13 @@ export function CarFiltersPanel({
       </div>
 
       {totalFound !== undefined && (
-        <div className="pt-1">
+        <div
+          className={cn(
+            stickyApply
+              ? 'sticky bottom-0 z-10 -mx-5 -mb-5 border-t border-white/8 bg-obsidian-900/95 px-5 py-3 backdrop-blur-md'
+              : 'pt-1',
+          )}
+        >
           <Button type="button" size="md" className="w-full" onClick={onApply}>
             {isSearching
               ? 'Обновляем список…'

@@ -31,7 +31,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           ref={ref}
           id={inputId}
           className={cn(
-            'h-10 w-full rounded-xl border bg-obsidian-900/90 px-3.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-2',
+            'h-10 w-full rounded-xl border bg-obsidian-900/90 px-3.5 text-sm text-white placeholder:text-zinc-400 transition-colors focus:outline-none focus:ring-2',
             leftIcon && 'pl-10',
             rightSlot && 'pr-10',
             error

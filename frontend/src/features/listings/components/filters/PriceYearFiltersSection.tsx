@@ -47,6 +47,11 @@ export function PriceYearFiltersSection({
     [onChange],
   );
 
+  const commitMinMileage = useCallback(
+    (val: number | undefined) => onChange({ minMileage: val }),
+    [onChange],
+  );
+
   const commitMaxMileage = useCallback(
     (val: number | undefined) => onChange({ maxMileage: val }),
     [onChange],
@@ -79,31 +84,38 @@ export function PriceYearFiltersSection({
         />
       </div>
 
-      <div className="grid grid-cols-12 gap-2">
-        <div className="col-span-7 space-y-1.5">
-          <p className="text-xs font-semibold text-zinc-300">Год выпуска</p>
-          <div className="grid grid-cols-2 gap-1.5">
-            <DebouncedNumberInput
-              min={1900}
-              max={2030}
-              placeholder="от"
-              value={criteria.minYear}
-              onCommit={commitMinYear}
-              className="h-9 rounded-lg px-2.5 text-xs"
-            />
-            <DebouncedNumberInput
-              min={1900}
-              max={2030}
-              placeholder="до"
-              value={criteria.maxYear}
-              onCommit={commitMaxYear}
-              className="h-9 rounded-lg px-2.5 text-xs"
-            />
-          </div>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-zinc-300">Год выпуска</p>
+        <div className="grid grid-cols-2 gap-2">
+          <DebouncedNumberInput
+            min={1900}
+            max={2030}
+            placeholder="от"
+            value={criteria.minYear}
+            onCommit={commitMinYear}
+            className="h-9 rounded-lg px-2.5 text-xs"
+          />
+          <DebouncedNumberInput
+            min={1900}
+            max={2030}
+            placeholder="до"
+            value={criteria.maxYear}
+            onCommit={commitMaxYear}
+            className="h-9 rounded-lg px-2.5 text-xs"
+          />
         </div>
+      </div>
 
-        <div className="col-span-5 space-y-1.5">
-          <p className="text-xs font-semibold text-zinc-300">Пробег, км</p>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-zinc-300">Пробег, км</p>
+        <div className="grid grid-cols-2 gap-2">
+          <DebouncedNumberInput
+            min={0}
+            placeholder="от"
+            value={criteria.minMileage}
+            onCommit={commitMinMileage}
+            className="h-9 rounded-lg px-2.5 text-xs"
+          />
           <DebouncedNumberInput
             min={0}
             placeholder="до"

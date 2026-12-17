@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { Cog } from 'lucide-react';
 import {
   BODY_TYPES,
   CAR_COLORS,
@@ -52,13 +51,12 @@ export function SpecsQuickChips({
                 type="button"
                 onClick={() => onChange({ transmissionType: active ? undefined : item.value })}
                 className={cn(
-                  'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
+                  'inline-flex cursor-pointer items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
                   active
                     ? 'border-ember-500 bg-ember-500/15 text-ember-300'
                     : 'border-white/10 bg-obsidian-950/70 text-zinc-300 hover:border-white/25 hover:text-white',
                 )}
               >
-                <Cog className={cn('h-3.5 w-3.5', active ? 'text-ember-400' : 'text-zinc-500')} />
                 {item.shortLabel}
               </button>
             );
@@ -80,11 +78,6 @@ export function SpecsFiltersSection({ criteria, onChange }: SpecsFiltersSectionP
     [onChange],
   );
 
-  const commitMinMileage = useCallback(
-    (val: number | undefined) => onChange({ minMileage: val }),
-    [onChange],
-  );
-
   return (
     <div className="space-y-3">
       <Select
@@ -101,31 +94,27 @@ export function SpecsFiltersSection({ criteria, onChange }: SpecsFiltersSectionP
         onChange={(e) => onChange({ driveTrain: e.target.value || undefined })}
         options={DRIVE_TRAINS.map((t) => ({ value: t, label: t }))}
       />
-      <div className="grid grid-cols-2 gap-2">
-        <DebouncedNumberInput
-          step="0.1"
-          min={0}
-          placeholder="Объём от, л"
-          value={criteria.minEngineVolume}
-          onCommit={commitMinVolume}
-          className="h-9 rounded-lg px-2.5 text-xs"
-        />
-        <DebouncedNumberInput
-          step="0.1"
-          min={0}
-          placeholder="Объём до, л"
-          value={criteria.maxEngineVolume}
-          onCommit={commitMaxVolume}
-          className="h-9 rounded-lg px-2.5 text-xs"
-        />
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-zinc-300">Объём двигателя, л</p>
+        <div className="grid grid-cols-2 gap-2">
+          <DebouncedNumberInput
+            step="0.1"
+            min={0}
+            placeholder="от"
+            value={criteria.minEngineVolume}
+            onCommit={commitMinVolume}
+            className="h-9 rounded-lg px-2.5 text-xs"
+          />
+          <DebouncedNumberInput
+            step="0.1"
+            min={0}
+            placeholder="до"
+            value={criteria.maxEngineVolume}
+            onCommit={commitMaxVolume}
+            className="h-9 rounded-lg px-2.5 text-xs"
+          />
+        </div>
       </div>
-      <DebouncedNumberInput
-        min={0}
-        placeholder="Пробег от, км"
-        value={criteria.minMileage}
-        onCommit={commitMinMileage}
-        className="h-9 rounded-lg px-2.5 text-xs"
-      />
       <Select
         label="Состояние"
         placeholder="Любое"
