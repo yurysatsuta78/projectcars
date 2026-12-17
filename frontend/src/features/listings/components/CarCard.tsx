@@ -80,7 +80,7 @@ export function CarCard({
       >
         <div
           className={cn(
-            'relative shrink-0 overflow-hidden bg-obsidian-950',
+            'relative isolate shrink-0 overflow-hidden bg-obsidian-950',
             isList ? 'aspect-[16/10] w-full sm:aspect-auto sm:w-64 lg:w-72' : 'aspect-[16/10] w-full',
           )}
         >
@@ -90,7 +90,7 @@ export function CarCard({
               alt={`${title} ${car.prodYear}`}
               loading="lazy"
               onError={() => setImageError(true)}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="block h-full w-full transform-gpu object-cover will-change-transform [backface-visibility:hidden] transition-transform duration-300 ease-out group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full min-h-[160px] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-obsidian-900 to-obsidian-950 text-zinc-600">
