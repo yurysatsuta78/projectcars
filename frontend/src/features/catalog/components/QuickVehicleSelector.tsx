@@ -4,7 +4,8 @@ import { Check, ChevronRight, ChevronUp, Plus, RotateCw, Search, X } from 'lucid
 import { isApiError } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/cn';
 import { Button, Skeleton } from '@/shared/ui';
-import { HorizontalScrollRow, useIsMobile } from '@/features/catalog/components/HorizontalScrollRow';
+import { useIsMobile } from '@/shared/hooks/useIsMobile';
+import { HorizontalScrollRow } from '@/features/catalog/components/HorizontalScrollRow';
 import { QuickChipSection, type QuickChipItem } from '@/features/catalog/components/QuickChipSection';
 import { useBrands, useGenerations, useModels } from '@/features/catalog/hooks/useCatalogQueries';
 import type { Brand, Generation } from '@/features/catalog/types/catalogTypes';
@@ -39,7 +40,6 @@ export interface QuickVehicleSelectorProps {
   selectedBrandId?: string;
   selectedModelId?: string;
   selectedGenerationId?: string;
-  activeModelCounts?: Record<string, number>;
   onSelectBrand: (brandId?: string) => void;
   onSelectModel: (modelId?: string) => void;
   onSelectGeneration: (generationId?: string) => void;
@@ -140,7 +140,6 @@ export function QuickVehicleSelector({
   selectedBrandId,
   selectedModelId,
   selectedGenerationId,
-  activeModelCounts,
   onSelectBrand,
   onSelectModel,
   onSelectGeneration,
@@ -180,18 +179,10 @@ export function QuickVehicleSelector({
   );
 
   const modelChipItems = useMemo<QuickChipItem[]>(() => {
-    const items = (modelsQuery.data ?? []).map((model) => ({
-      id: model.id,
-      label: model.name,
-      count: activeModelCounts?.[model.name.trim().toLowerCase()],
-    }));
-    return items.sort((a, b) => {
-      const ca = a.count ?? 0;
-      const cb = b.count ?? 0;
-      if (ca !== cb) return cb - ca;
-      return a.label.localeCompare(b.label);
-    });
-  }, [modelsQuery.data, activeModelCounts]);
+    return (modelsQuery.data ?? [])
+      .map((model) => ({ id: model.id, label: model.name }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [modelsQuery.data]);
 
   const generationChipItems = useMemo<QuickChipItem[]>(() => {
     const sorted = [...(generationsQuery.data ?? [])].sort((a, b) => {

@@ -101,25 +101,22 @@ export function AdminLocationsTab() {
             return (
               <div
                 key={region.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={active}
-                onClick={() => setSelectedRegionId(region.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedRegionId(region.id);
-                  }
-                }}
                 className={cn(
-                  'flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70',
+                  'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors',
                   active
                     ? 'border-ember-500/70 bg-ember-500/15'
                     : 'border-white/8 bg-obsidian-900/70 hover:border-gold-400/35',
                 )}
               >
-                <span className="truncate text-sm font-semibold text-white">{region.name}</span>
-                <div className="flex shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedRegionId(region.id)}
+                  className="min-w-0 flex-1 cursor-pointer truncate rounded-md text-left text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
+                >
+                  {region.name}
+                </button>
+                <div className="flex shrink-0 gap-1">
                   <Button
                     type="button"
                     variant="ghost"

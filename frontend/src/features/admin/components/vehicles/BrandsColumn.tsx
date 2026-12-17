@@ -88,24 +88,19 @@ export function BrandsColumn({ selectedBrandId, onSelectBrand }: BrandsColumnPro
             return (
               <div
                 key={brand.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={active}
-                onClick={() => onSelectBrand(brand.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectBrand(brand.id);
-                  }
-                }}
                 className={cn(
-                  'flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70',
+                  'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors',
                   active
                     ? 'border-ember-500/70 bg-ember-500/15'
                     : 'border-white/8 bg-obsidian-900/70 hover:border-gold-400/35',
                 )}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectBrand(brand.id)}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
+                >
                   {brand.imageUrl && (
                     <img
                       src={brand.imageUrl}
@@ -114,8 +109,8 @@ export function BrandsColumn({ selectedBrandId, onSelectBrand }: BrandsColumnPro
                     />
                   )}
                   <span className="truncate text-sm font-semibold text-white">{brand.name}</span>
-                </div>
-                <div className="flex shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
+                </button>
+                <div className="flex shrink-0 gap-1">
                   <Button
                     type="button"
                     variant="ghost"

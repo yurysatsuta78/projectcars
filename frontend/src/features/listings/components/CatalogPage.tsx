@@ -80,40 +80,9 @@ export function CatalogPage() {
     document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function scrollToQuickSelect() {
-    document.getElementById('catalog-quick-select')?.scrollIntoView({ behavior: 'smooth' });
-  }
-
   const totalFound = carsQuery.data?.totalCount ?? 0;
   const cars = carsQuery.data?.items ?? [];
   const carsListKey = cars.map((car) => car.id).join(',');
-
-  const [cachedBrandModelCounts, setCachedBrandModelCounts] = useState<{
-    brandId?: string;
-    counts: Record<string, number>;
-  }>({ counts: {} });
-
-  if (
-    criteria.brandId &&
-    !criteria.modelId &&
-    !carsQuery.isFetching &&
-    cars.length > 0 &&
-    cachedBrandModelCounts.brandId !== criteria.brandId
-  ) {
-    const counts: Record<string, number> = {};
-    for (const car of cars) {
-      const key = car.modelName?.trim().toLowerCase();
-      if (key) {
-        counts[key] = (counts[key] ?? 0) + 1;
-      }
-    }
-    setCachedBrandModelCounts({ brandId: criteria.brandId, counts });
-  }
-
-  const activeModelCounts =
-    criteria.brandId && cachedBrandModelCounts.brandId === criteria.brandId
-      ? cachedBrandModelCounts.counts
-      : undefined;
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -127,10 +96,7 @@ export function CatalogPage() {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <CatalogHero
-              activeCount={countQuery.data}
-              onScrollToCatalog={scrollToQuickSelect}
-            />
+            <CatalogHero activeCount={countQuery.data} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -139,7 +105,6 @@ export function CatalogPage() {
         selectedBrandId={criteria.brandId}
         selectedModelId={criteria.modelId}
         selectedGenerationId={criteria.generationId}
-        activeModelCounts={activeModelCounts}
         onSelectBrand={(brandId) =>
           updateCriteria({ brandId, modelId: undefined, generationId: undefined })
         }
