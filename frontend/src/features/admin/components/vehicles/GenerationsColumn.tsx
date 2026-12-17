@@ -59,8 +59,8 @@ export function GenerationsColumn({ modelId }: GenerationsColumnProps) {
     const end = Number(endYear);
     const maxAllowedYear = MAX_CAR_YEAR;
 
-    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1900 || end > maxAllowedYear) {
-      setYearError(`Годы должны быть целыми числами в диапазоне 1900–${maxAllowedYear}.`);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < MIN_CAR_YEAR || end > maxAllowedYear) {
+      setYearError(`Годы должны быть целыми числами в диапазоне ${MIN_CAR_YEAR}–${maxAllowedYear}.`);
       return;
     }
 
