@@ -36,7 +36,14 @@ export function CarFiltersPanel({
 }: CarFiltersPanelProps) {
   const [searchDraft, setSearchDraft] = useState(criteria.searchText ?? '');
   const [showMore, setShowMore] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
   const externalSearchText = criteria.searchText ?? '';
+
+  function handleReset() {
+    setSearchDraft('');
+    setResetKey((prev) => prev + 1);
+    onReset();
+  }
 
   useEffect(() => {
     setSearchDraft(externalSearchText);
@@ -80,7 +87,8 @@ export function CarFiltersPanel({
         </div>
         <button
           type="button"
-          onClick={onReset}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={handleReset}
           disabled={activeCount === 0}
           className="cursor-pointer text-xs font-semibold text-ember-400 transition-colors hover:text-ember-300 disabled:cursor-default disabled:opacity-40"
         >
@@ -88,7 +96,7 @@ export function CarFiltersPanel({
         </button>
       </div>
 
-      <PriceYearFiltersSection criteria={criteria} onChange={onChange} />
+      <PriceYearFiltersSection key={`price-${resetKey}`} criteria={criteria} onChange={onChange} />
 
       <div className="border-t border-white/8 pt-4">
         <SpecsQuickChips criteria={criteria} onChange={onChange} />
@@ -142,7 +150,7 @@ export function CarFiltersPanel({
                   className="h-9 rounded-lg text-xs"
                 />
 
-                <SpecsFiltersSection criteria={criteria} onChange={onChange} />
+                <SpecsFiltersSection key={`specs-${resetKey}`} criteria={criteria} onChange={onChange} />
 
                 <div className="space-y-2.5 border-t border-white/8 pt-3">
                   <p className="text-[11px] font-bold tracking-wider text-zinc-400 uppercase">

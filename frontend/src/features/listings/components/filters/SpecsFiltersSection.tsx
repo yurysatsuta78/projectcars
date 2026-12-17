@@ -126,22 +126,20 @@ export function SpecsFiltersSection({ criteria, onChange }: SpecsFiltersSectionP
         onCommit={commitMinMileage}
         className="h-9 rounded-lg px-2.5 text-xs"
       />
-      <div className="grid grid-cols-2 gap-2">
-        <Select
-          label="Состояние"
-          placeholder="Любое"
-          value={criteria.carState ?? ''}
-          onChange={(e) => onChange({ carState: e.target.value || undefined })}
-          options={CAR_STATES.map((s) => ({ value: s, label: s }))}
-        />
-        <Select
-          label="Цвет"
-          placeholder="Любой"
-          value={criteria.color ?? ''}
-          onChange={(e) => onChange({ color: e.target.value || undefined })}
-          options={CAR_COLORS.map((c) => ({ value: c, label: c }))}
-        />
-      </div>
+      <Select
+        label="Состояние"
+        placeholder="Любое"
+        value={criteria.carState ?? ''}
+        onChange={(e) => onChange({ carState: e.target.value || undefined })}
+        options={CAR_STATES.map((s) => ({ value: s, label: s }))}
+      />
+      <Select
+        label="Цвет"
+        placeholder="Любой"
+        value={criteria.color ?? ''}
+        onChange={(e) => onChange({ color: e.target.value || undefined })}
+        options={CAR_COLORS.map((c) => ({ value: c, label: c }))}
+      />
     </div>
   );
 }
