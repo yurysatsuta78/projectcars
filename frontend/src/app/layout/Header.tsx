@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  CarFront,
   Heart,
   LogOut,
   Menu,
@@ -51,10 +50,7 @@ export function Header() {
       <header className="sticky top-0 z-40 border-b border-white/8 bg-obsidian-950/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-7">
-            <Link to="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-gold-400/40 bg-gradient-to-br from-ember-500/20 to-gold-400/15 text-gold-300 transition-transform duration-150 group-hover:scale-105 sm:h-9 sm:w-9">
-                <CarFront className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
+            <Link to="/" className="group flex shrink-0 items-center transition-opacity hover:opacity-90">
               <div className="leading-none">
                 <span className="text-[15px] font-extrabold tracking-tight text-white sm:text-[17px]">
                   Project<span className="text-gold-gradient">Cars</span>
@@ -69,9 +65,13 @@ export function Header() {
               <NavLink to="/" end className={navLinkClass}>
                 Каталог
               </NavLink>
+              {isAuthenticated && (
+                <NavLink to="/favourites" className={navLinkClass}>
+                  Избранное{favCount > 0 ? ` (${favCount})` : ''}
+                </NavLink>
+              )}
               {isAdmin && (
                 <NavLink to="/admin" className={navLinkClass}>
-                  <Shield className="h-3.5 w-3.5 text-gold-400" />
                   Админка
                 </NavLink>
               )}
@@ -81,21 +81,6 @@ export function Header() {
           <div className="hidden items-center gap-3 md:flex">
             <ThemeSwitcher />
             <CurrencySwitcher />
-
-            {isAuthenticated && (
-              <NavLink
-                to="/favourites"
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                    isActive ? 'text-gold-300' : 'text-zinc-300 hover:text-white',
-                  )
-                }
-              >
-                <Heart className="h-3.5 w-3.5 text-zinc-400" />
-                <span>Избранное{favCount > 0 ? ` (${favCount})` : ''}</span>
-              </NavLink>
-            )}
 
             <Link to="/cars/new">
               <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
