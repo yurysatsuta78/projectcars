@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronUp, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { Skeleton } from '@/shared/ui';
-import { HorizontalScrollRow, useIsMobile } from '@/features/catalog/components/HorizontalScrollRow';
+import { useIsMobile } from '@/shared/hooks/useIsMobile';
+import { HorizontalScrollRow } from '@/features/catalog/components/HorizontalScrollRow';
 
 const EXPAND_EASE = [0.22, 1, 0.36, 1] as const;
 

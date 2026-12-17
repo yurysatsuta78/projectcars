@@ -3,7 +3,6 @@ import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { cn } from '@/shared/lib/cn';
 
 export interface CurrencySwitcherProps {
-  layoutId?: string;
   className?: string;
 }
 

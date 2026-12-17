@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Palette } from 'lucide-react';
-import { THEMES, useTheme } from '@/shared/config/theme';
+import { THEMES, useTheme } from '@/shared/config/themeContext';
 import { cn } from '@/shared/lib/cn';
 
 export interface ThemeSwitcherProps {

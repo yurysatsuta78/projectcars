@@ -1,12 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useTheme } from '@/shared/config/theme';
+import { useTheme } from '@/shared/config/themeContext';
 import { formatNumber } from '@/shared/lib/formatters';
 
 export interface CatalogHeroProps {
   activeCount?: number;
-  activeFiltersCount?: number;
-  onScrollToCatalog?: () => void;
-  onOpenMobileFilters?: () => void;
 }
 
 export function CatalogHero({ activeCount }: CatalogHeroProps) {

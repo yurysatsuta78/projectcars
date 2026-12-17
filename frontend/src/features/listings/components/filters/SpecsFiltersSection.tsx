@@ -23,7 +23,6 @@ const TRANSMISSION_CHIPS: ReadonlyArray<{
 export interface SpecsFiltersSectionProps {
   criteria: CarSearchCriteria;
   onChange: (patch: Partial<CarSearchCriteria>) => void;
-  showExtendedOnly?: boolean;
 }
 
 export function SpecsQuickChips({

@@ -80,7 +80,7 @@ export function Header() {
 
           <div className="hidden items-center gap-3 md:flex">
             <ThemeSwitcher />
-            <CurrencySwitcher layoutId="header-currency" />
+            <CurrencySwitcher />
 
             {isAuthenticated && (
               <NavLink
@@ -143,7 +143,7 @@ export function Header() {
 
           <div className="flex shrink-0 items-center gap-2.5 md:hidden">
             <div className="hidden min-[420px]:block">
-              <CurrencySwitcher layoutId="header-mobile-bar-currency" />
+              <CurrencySwitcher />
             </div>
             <Button
               variant="secondary"
@@ -166,7 +166,7 @@ export function Header() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between rounded-xl border border-white/8 bg-obsidian-950/60 px-3 py-2">
             <span className="text-xs font-semibold text-zinc-400">Валюта</span>
-            <CurrencySwitcher layoutId="drawer-currency" />
+            <CurrencySwitcher />
           </div>
           <div className="mb-2 space-y-2 rounded-xl border border-white/8 bg-obsidian-950/60 p-3">
             <span className="block text-xs font-semibold text-zinc-400">Тема оформления</span>
