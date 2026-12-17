@@ -263,4 +263,4 @@ export const MAX_CAR_YEAR = new Date().getFullYear() + 1;
 export const MAX_CAR_IMAGES = 10;
 export const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 export const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
-export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const;

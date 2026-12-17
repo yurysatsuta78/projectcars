@@ -8,6 +8,7 @@ import {
 } from '@/shared/config/carConstants';
 import { cn } from '@/shared/lib/cn';
 import { useToast } from '@/shared/ui';
+import { normalizeImageFile } from '@/features/listings/utils/normalizeImageFile';
 
 export interface ImageDropzoneProps {
   files: File[];
@@ -45,7 +46,7 @@ export function ImageDropzone({
     };
   }, [previews]);
 
-  function addFiles(incoming: FileList | File[]) {
+  async function addFiles(incoming: FileList | File[]) {
     const incomingArray = Array.from(incoming);
     const remaining = maxFiles - files.length;
 
@@ -54,24 +55,45 @@ export function ImageDropzone({
       return;
     }
 
-    const valid: File[] = [];
+    const candidates: File[] = [];
     for (const file of incomingArray) {
       if (!ACCEPTED_IMAGE_TYPES.includes(file.type as (typeof ACCEPTED_IMAGE_TYPES)[number])) {
-        toast.error(`Неподдерживаемый формат: ${file.name}`, 'Допустимы JPEG, PNG или WebP.');
+        toast.error(`Неподдерживаемый формат: ${file.name}`, 'Допустимы JPEG, PNG, WebP или AVIF.');
         continue;
       }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
         toast.error(`Файл слишком большой: ${file.name}`, 'Максимум 10 МБ на изображение.');
         continue;
       }
-      valid.push(file);
+      candidates.push(file);
     }
 
-    if (valid.length > remaining) {
+    if (candidates.length === 0) return;
+
+    const toProcess = candidates.slice(0, remaining);
+    if (candidates.length > remaining) {
       toast.info(`Добавлены первые ${remaining} фото (лимит ${maxFiles})`);
     }
 
-    onChange([...files, ...valid.slice(0, remaining)]);
+    const normalized = await Promise.all(
+      toProcess.map(async (file) => {
+        const result = await normalizeImageFile(file);
+        if (!result) {
+          toast.error(`Не удалось обработать фото: ${file.name}`, 'Файл повреждён или не поддерживается.');
+          return null;
+        }
+        if (result.size > MAX_IMAGE_SIZE_BYTES) {
+          toast.error(`Файл слишком большой: ${file.name}`, 'Максимум 10 МБ на изображение.');
+          return null;
+        }
+        return result;
+      }),
+    );
+
+    const valid = normalized.filter((item): item is File => item !== null);
+    if (valid.length > 0) {
+      onChange([...files, ...valid]);
+    }
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
