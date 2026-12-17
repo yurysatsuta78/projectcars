@@ -8,6 +8,8 @@ import {
   ENGINE_TYPES,
   INTERIOR_COLORS,
   INTERIOR_MATERIALS,
+  MAX_CAR_YEAR,
+  MIN_CAR_YEAR,
   REGISTRATION_COUNTRIES,
   TRANSMISSION_TYPES,
 } from '@/shared/config/carConstants';
@@ -59,8 +61,8 @@ export function CarFormFields({
           <Input
             label="Год выпуска *"
             type="number"
-            min={1900}
-            max={new Date().getFullYear() + 1}
+            min={MIN_CAR_YEAR}
+            max={MAX_CAR_YEAR}
             placeholder="2020"
             hint={yearHint}
             error={errors.prodYear?.message}

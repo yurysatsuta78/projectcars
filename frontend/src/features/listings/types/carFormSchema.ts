@@ -3,41 +3,11 @@ import {
   BODY_TYPES,
   DRIVE_TRAINS,
   ENGINE_TYPES,
+  MAX_CAR_YEAR,
+  MIN_CAR_YEAR,
   TRANSMISSION_TYPES,
 } from '@/shared/config/carConstants';
-
-const CURRENT_MAX_YEAR = new Date().getFullYear() + 1;
-
-const carFormOptionsSchema = z.object({
-  towBar: z.boolean(),
-  roofRails: z.boolean(),
-  sunRoof: z.boolean(),
-  panoramicRoof: z.boolean(),
-  rainSensor: z.boolean(),
-  rearViewCamera: z.boolean(),
-  parkingSensors: z.boolean(),
-  blindSpotSensor: z.boolean(),
-  heatedSeats: z.boolean(),
-  heatedWindshield: z.boolean(),
-  heatedMirrors: z.boolean(),
-  heatedSteeringWheel: z.boolean(),
-  autonomousHeater: z.boolean(),
-  climateControl: z.boolean(),
-  airConditioner: z.boolean(),
-  cruiseControl: z.boolean(),
-  steeringWheelMultimedia: z.boolean(),
-  electricSeats: z.boolean(),
-  frontElectroWindows: z.boolean(),
-  rearElectroWindows: z.boolean(),
-  airBags: z.boolean(),
-  isTradable: z.boolean(),
-  isRegistered: z.boolean(),
-  abs: z.boolean(),
-  esp: z.boolean(),
-  asr: z.boolean(),
-  immobilizer: z.boolean(),
-  signaling: z.boolean(),
-});
+import { carOptionsStrictSchema } from '@/features/listings/types/carTypes';
 
 const baseCarFieldsSchema = z.object({
   price: z.coerce
@@ -73,8 +43,8 @@ const baseCarFieldsSchema = z.object({
   prodYear: z.coerce
     .number({ invalid_type_error: 'Укажите год выпуска' })
     .int('Только целое число')
-    .min(1900, 'Минимум 1900 год')
-    .max(CURRENT_MAX_YEAR, `Максимум ${CURRENT_MAX_YEAR} год`),
+    .min(MIN_CAR_YEAR, `Минимум ${MIN_CAR_YEAR} год`)
+    .max(MAX_CAR_YEAR, `Максимум ${MAX_CAR_YEAR} год`),
   color: z.string().trim().min(1, 'Укажите цвет кузова').max(30, 'Максимум 30 символов'),
   interiorColor: z.string().trim().min(1, 'Укажите цвет салона').max(30, 'Максимум 30 символов'),
   interiorMaterial: z
@@ -94,7 +64,7 @@ const baseCarFieldsSchema = z.object({
     .min(1, 'Укажите страну регистрации')
     .max(50, 'Максимум 50 символов'),
   cityId: z.string().uuid('Выберите город'),
-  options: carFormOptionsSchema,
+  options: carOptionsStrictSchema,
 });
 
 export const createCarFormSchema = baseCarFieldsSchema.extend({

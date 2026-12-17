@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -27,8 +27,14 @@ function ToastIcon({ kind }: { kind: ToastKind }) {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, number>>(new Map());
 
   const dismiss = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -36,16 +42,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (kind: ToastKind, title: string, description?: string) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       setToasts((prev) => [...prev.slice(-3), { id, kind, title, description }]);
-      window.setTimeout(() => dismiss(id), TOAST_DURATION_MS);
+      const timer = window.setTimeout(() => dismiss(id), TOAST_DURATION_MS);
+      timersRef.current.set(id, timer);
     },
     [dismiss],
   );
 
-  const value: ToastContextValue = {
-    success: (title, description) => push('success', title, description),
-    error: (title, description) => push('error', title, description),
-    info: (title, description) => push('info', title, description),
-  };
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      success: (title, description) => push('success', title, description),
+      error: (title, description) => push('error', title, description),
+      info: (title, description) => push('info', title, description),
+    }),
+    [push],
+  );
 
   return (
     <ToastContext.Provider value={value}>

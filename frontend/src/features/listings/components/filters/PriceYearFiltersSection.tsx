@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { MAX_CAR_YEAR, MIN_CAR_YEAR } from '@/shared/config/carConstants';
 import { useCurrency } from '@/shared/config/currency';
 import { DebouncedNumberInput } from '@/features/listings/components/filters/DebouncedNumberInput';
 import { PriceRangeSlider } from '@/features/listings/components/filters/PriceRangeSlider';
@@ -88,16 +89,16 @@ export function PriceYearFiltersSection({
         <p className="text-xs font-semibold text-zinc-300">Год выпуска</p>
         <div className="grid grid-cols-2 gap-2">
           <DebouncedNumberInput
-            min={1900}
-            max={2030}
+            min={MIN_CAR_YEAR}
+            max={MAX_CAR_YEAR}
             placeholder="от"
             value={criteria.minYear}
             onCommit={commitMinYear}
             className="h-9 rounded-lg px-2.5 text-xs"
           />
           <DebouncedNumberInput
-            min={1900}
-            max={2030}
+            min={MIN_CAR_YEAR}
+            max={MAX_CAR_YEAR}
             placeholder="до"
             value={criteria.maxYear}
             onCommit={commitMaxYear}

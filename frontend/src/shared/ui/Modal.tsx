@@ -38,7 +38,7 @@ export function Modal({
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={title}
+          aria-label={title ?? 'Диалоговое окно'}
         >
           <motion.div
             key="modal-backdrop"

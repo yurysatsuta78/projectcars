@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CarFront, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -27,10 +27,14 @@ const slideVariants = {
 };
 
 export function CarGallery({ images, title }: CarGalleryProps) {
-  const sortedImages = [...images].sort((a, b) => {
-    if (a.isMain !== b.isMain) return a.isMain ? -1 : 1;
-    return a.sortOrder - b.sortOrder;
-  });
+  const sortedImages = useMemo(
+    () =>
+      [...images].sort((a, b) => {
+        if (a.isMain !== b.isMain) return a.isMain ? -1 : 1;
+        return a.sortOrder - b.sortOrder;
+      }),
+    [images],
+  );
 
   const [[activeIndex, direction], setSlide] = useState<[number, number]>([0, 1]);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -60,12 +64,14 @@ export function CarGallery({ images, title }: CarGalleryProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setLightboxOpen(false);
       if (event.key === 'ArrowLeft' && sortedImages.length > 1) {
+        event.preventDefault();
         setSlide(([prev]) => {
           const clampedPrev = Math.min(prev, sortedImages.length - 1);
           return [(clampedPrev - 1 + sortedImages.length) % sortedImages.length, -1];
         });
       }
       if (event.key === 'ArrowRight' && sortedImages.length > 1) {
+        event.preventDefault();
         setSlide(([prev]) => {
           const clampedPrev = Math.min(prev, sortedImages.length - 1);
           return [(clampedPrev + 1) % sortedImages.length, 1];

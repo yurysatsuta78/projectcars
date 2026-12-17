@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Edit3, Plus, Trash2 } from 'lucide-react';
+import { MAX_CAR_YEAR, MIN_CAR_YEAR } from '@/shared/config/carConstants';
 import { Badge, Button, Card, Checkbox, ConfirmDialog, Input, Modal } from '@/shared/ui';
 import { AdminImageInput } from '@/features/admin/components/AdminImageInput';
 import { useAdminCatalogMutations } from '@/features/admin/hooks/useAdminCatalogMutations';
@@ -56,7 +57,7 @@ export function GenerationsColumn({ modelId }: GenerationsColumnProps) {
 
     const start = Number(startYear);
     const end = Number(endYear);
-    const maxAllowedYear = new Date().getFullYear() + 2;
+    const maxAllowedYear = MAX_CAR_YEAR;
 
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1900 || end > maxAllowedYear) {
       setYearError(`Годы должны быть целыми числами в диапазоне 1900–${maxAllowedYear}.`);
@@ -187,8 +188,8 @@ export function GenerationsColumn({ modelId }: GenerationsColumnProps) {
               <Input
                 label="Год начала *"
                 type="number"
-                min={1900}
-                max={new Date().getFullYear() + 2}
+                min={MIN_CAR_YEAR}
+                max={MAX_CAR_YEAR}
                 value={startYear}
                 onChange={(e) => {
                   setStartYear(e.target.value);
@@ -199,8 +200,8 @@ export function GenerationsColumn({ modelId }: GenerationsColumnProps) {
               <Input
                 label="Год конца *"
                 type="number"
-                min={1900}
-                max={new Date().getFullYear() + 2}
+                min={MIN_CAR_YEAR}
+                max={MAX_CAR_YEAR}
                 value={endYear}
                 onChange={(e) => {
                   setEndYear(e.target.value);

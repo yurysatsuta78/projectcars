@@ -79,7 +79,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         setInternalValue(domVal);
       }
     }
-  });
+  }, [isControlled, internalValue, options]);
 
   const currentValue = isControlled ? String(value) : internalValue;
 
@@ -171,6 +171,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
                   return (
                     <button
                       key={`${opt.isPlaceholder ? '__placeholder__' : ''}${opt.value}`}
+                      id={`${listboxId}-opt-${idx}`}
                       type="button"
                       role="option"
                       aria-selected={isSelected}
@@ -251,6 +252,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-controls={isOpen ? listboxId : undefined}
+          aria-activedescendant={
+            isOpen && highlightedIndex >= 0 ? `${listboxId}-opt-${highlightedIndex}` : undefined
+          }
           aria-label={ariaLabel}
           disabled={disabled}
           onClick={toggleMenu}
