@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
-const MENU_MAX_HEIGHT = 240;
+const MENU_MAX_HEIGHT = 280;
 const MENU_GAP = 6;
-const MIN_SPACE_BELOW = 200;
+const MIN_SPACE_BELOW = 220;
 
 export interface DropdownMenuPosition {
   left: number;
@@ -146,6 +146,22 @@ export function useSelectDropdown({
     optionEl.scrollIntoView({ block: 'nearest' });
   }, [isMenuMounted, highlightedIndex]);
 
+  const moveHighlight = useCallback(
+    (delta: 1 | -1) => {
+      shouldScrollRef.current = true;
+      setHighlightedIndex((prev) => findNextEnabledIndex(prev, delta));
+    },
+    [findNextEnabledIndex],
+  );
+
+  const selectHighlighted = useCallback(() => {
+    if (highlightedIndex >= 0 && !options[highlightedIndex]?.disabled) {
+      onSelect(options[highlightedIndex].value);
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+  }, [highlightedIndex, options, onSelect]);
+
   function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
 
@@ -154,8 +170,7 @@ export function useSelectDropdown({
       if (!isOpen) {
         openMenu();
       } else {
-        shouldScrollRef.current = true;
-        setHighlightedIndex((prev) => findNextEnabledIndex(prev, 1));
+        moveHighlight(1);
       }
       return;
     }
@@ -165,8 +180,7 @@ export function useSelectDropdown({
       if (!isOpen) {
         openMenu();
       } else {
-        shouldScrollRef.current = true;
-        setHighlightedIndex((prev) => findNextEnabledIndex(prev, -1));
+        moveHighlight(-1);
       }
       return;
     }
@@ -175,9 +189,8 @@ export function useSelectDropdown({
       event.preventDefault();
       if (!isOpen) {
         openMenu();
-      } else if (highlightedIndex >= 0 && !options[highlightedIndex]?.disabled) {
-        onSelect(options[highlightedIndex].value);
-        setIsOpen(false);
+      } else {
+        selectHighlighted();
       }
       return;
     }
@@ -202,6 +215,8 @@ export function useSelectDropdown({
     menuRef,
     toggleMenu,
     closeMenu,
+    moveHighlight,
+    selectHighlighted,
     handleTriggerKeyDown,
   };
 }
