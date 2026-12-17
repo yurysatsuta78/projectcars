@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Footer } from '@/app/layout/Footer';
 import { Header } from '@/app/layout/Header';
+import { ScrollToTopButton } from '@/app/layout/ScrollToTopButton';
 
 export function AppLayout() {
   return (
@@ -10,6 +11,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <Footer />
+      <ScrollToTopButton />
     </div>
   );
 }
