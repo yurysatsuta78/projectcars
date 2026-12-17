@@ -3,42 +3,26 @@ import { createPagedResultSchema } from '@/shared/api/schemas';
 import {
   CAR_SORT_BY,
   CAR_STATUS,
+  DEFAULT_CAR_OPTIONS,
   type CarOptionKey,
   type CarOptionsMap,
   type CarSortByValue,
   type CarStatusValue,
 } from '@/shared/config/carConstants';
 
-export const carOptionsSchema = z.object({
-  towBar: z.boolean().default(false),
-  roofRails: z.boolean().default(false),
-  sunRoof: z.boolean().default(false),
-  panoramicRoof: z.boolean().default(false),
-  rainSensor: z.boolean().default(false),
-  rearViewCamera: z.boolean().default(false),
-  parkingSensors: z.boolean().default(false),
-  blindSpotSensor: z.boolean().default(false),
-  heatedSeats: z.boolean().default(false),
-  heatedWindshield: z.boolean().default(false),
-  heatedMirrors: z.boolean().default(false),
-  heatedSteeringWheel: z.boolean().default(false),
-  autonomousHeater: z.boolean().default(false),
-  climateControl: z.boolean().default(false),
-  airConditioner: z.boolean().default(false),
-  cruiseControl: z.boolean().default(false),
-  steeringWheelMultimedia: z.boolean().default(false),
-  electricSeats: z.boolean().default(false),
-  frontElectroWindows: z.boolean().default(false),
-  rearElectroWindows: z.boolean().default(false),
-  airBags: z.boolean().default(false),
-  isTradable: z.boolean().default(false),
-  isRegistered: z.boolean().default(false),
-  abs: z.boolean().default(false),
-  esp: z.boolean().default(false),
-  asr: z.boolean().default(false),
-  immobilizer: z.boolean().default(false),
-  signaling: z.boolean().default(false),
-});
+const strictOptionShape = Object.fromEntries(
+  (Object.keys(DEFAULT_CAR_OPTIONS) as CarOptionKey[]).map((key) => [key, z.boolean()]),
+) as Record<CarOptionKey, z.ZodBoolean>;
+
+const defaultOptionShape = Object.fromEntries(
+  (Object.keys(DEFAULT_CAR_OPTIONS) as CarOptionKey[]).map((key) => [
+    key,
+    z.boolean().default(false),
+  ]),
+) as Record<CarOptionKey, z.ZodDefault<z.ZodBoolean>>;
+
+export const carOptionsStrictSchema = z.object(strictOptionShape);
+export const carOptionsSchema = z.object(defaultOptionShape);
 
 export const carImageSchema = z.object({
   id: z.string().uuid(),
@@ -83,6 +67,7 @@ export const carSchema = z.object({
   brandName: z.string().nullable().optional(),
   cityId: z.string().uuid(),
   cityName: z.string().nullable().optional(),
+  regionId: z.string().uuid().nullable().optional(),
   regionName: z.string().nullable().optional(),
   sellerId: z.string().uuid(),
   sellerName: z.string().nullable().optional(),
@@ -95,7 +80,7 @@ export type Car = z.infer<typeof carSchema>;
 export const pagedCarsSchema = createPagedResultSchema(carSchema);
 export type PagedCars = z.infer<typeof pagedCarsSchema>;
 
-export interface CarSearchCriteria {
+export interface CarSearchCriteria extends Partial<CarOptionsMap> {
   minPrice?: number;
   maxPrice?: number;
   minEngineVolume?: number;
@@ -124,35 +109,6 @@ export interface CarSearchCriteria {
   sortBy?: CarSortByValue;
   page?: number;
   pageSize?: number;
-  // Option flags
-  towBar?: boolean;
-  roofRails?: boolean;
-  sunRoof?: boolean;
-  panoramicRoof?: boolean;
-  rainSensor?: boolean;
-  rearViewCamera?: boolean;
-  parkingSensors?: boolean;
-  blindSpotSensor?: boolean;
-  heatedSeats?: boolean;
-  heatedWindshield?: boolean;
-  heatedMirrors?: boolean;
-  heatedSteeringWheel?: boolean;
-  autonomousHeater?: boolean;
-  climateControl?: boolean;
-  airConditioner?: boolean;
-  cruiseControl?: boolean;
-  steeringWheelMultimedia?: boolean;
-  electricSeats?: boolean;
-  frontElectroWindows?: boolean;
-  rearElectroWindows?: boolean;
-  airBags?: boolean;
-  isTradable?: boolean;
-  isRegistered?: boolean;
-  abs?: boolean;
-  esp?: boolean;
-  asr?: boolean;
-  immobilizer?: boolean;
-  signaling?: boolean;
 }
 
 export interface CreateCarPayload {

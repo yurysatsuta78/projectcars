@@ -76,10 +76,16 @@ export function EditCarPage() {
     },
   });
 
-  // Initialize region dropdown once from car.regionName without fetching the full cities table
+  // Initialize region dropdown once from car.regionId (with regionName fallback)
   useEffect(() => {
     const car = carQuery.data;
-    if (hasInitializedRegionRef.current || !car || !regionsQuery.data) return;
+    if (hasInitializedRegionRef.current || !car) return;
+    if (car.regionId) {
+      hasInitializedRegionRef.current = true;
+      setSelectedRegionId(car.regionId);
+      return;
+    }
+    if (!regionsQuery.data) return;
     hasInitializedRegionRef.current = true;
     if (car.regionName) {
       const normalized = car.regionName.trim().toLowerCase();
