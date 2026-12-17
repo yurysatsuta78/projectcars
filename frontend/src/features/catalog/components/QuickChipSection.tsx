@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronUp, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { Skeleton } from '@/shared/ui';
+import { HorizontalScrollRow, useIsMobile } from '@/features/catalog/components/HorizontalScrollRow';
 
 const EXPAND_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -44,32 +45,34 @@ export function QuickChipSection({
 }: QuickChipSectionProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [search, setSearch] = useState('');
+  const isMobile = useIsMobile();
 
   const hasMore = items.length > collapsedLimit;
-  const showSearchControls = !isPending && isExpanded && hasMore;
+  const effectiveExpanded = isMobile || isExpanded;
+  const showSearchControls = !isPending && (isMobile ? items.length > 3 : isExpanded && hasMore);
   const normalizedQuery = search.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
 
   const primaryItems = useMemo(() => {
     const top = items.slice(0, collapsedLimit);
-    if (!isExpanded && selectedId && !top.some((item) => item.id === selectedId)) {
+    if (!effectiveExpanded && selectedId && !top.some((item) => item.id === selectedId)) {
       const selected = items.find((item) => item.id === selectedId);
       if (selected) {
         return [...top.slice(0, collapsedLimit - 1), selected];
       }
     }
     return top;
-  }, [items, collapsedLimit, isExpanded, selectedId]);
+  }, [items, collapsedLimit, effectiveExpanded, selectedId]);
 
   const displayedItems = useMemo(() => {
     if (isSearching) {
       return items.filter((item) => item.label.toLowerCase().includes(normalizedQuery));
     }
-    if (!isExpanded && hasMore) {
+    if (!effectiveExpanded && hasMore) {
       return primaryItems;
     }
     return items;
-  }, [isSearching, items, normalizedQuery, isExpanded, hasMore, primaryItems]);
+  }, [isSearching, items, normalizedQuery, effectiveExpanded, hasMore, primaryItems]);
 
   function handleCollapse() {
     setIsExpanded(false);
@@ -113,7 +116,7 @@ export function QuickChipSection({
                   )}
                 </div>
 
-                {isExpanded && hasMore && (
+                {!isMobile && isExpanded && hasMore && (
                   <button
                     type="button"
                     onClick={handleCollapse}
@@ -130,16 +133,16 @@ export function QuickChipSection({
 
         <div className="relative min-h-[30px]">
           {isPending ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0">
               {Array.from({ length: skeletonCount }).map((_, idx) => (
-                <Skeleton key={idx} className={cn('h-7 rounded-full', skeletonWidthClass)} />
+                <Skeleton key={idx} className={cn('h-7 shrink-0 rounded-full', skeletonWidthClass)} />
               ))}
             </div>
           ) : items.length === 0 ? (
             <p className="pt-1 text-xs text-zinc-500">{emptyText}</p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
+              <HorizontalScrollRow className="flex-nowrap items-center gap-2 pb-1 sm:flex-wrap sm:pb-0">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {displayedItems.map((item) => {
                     const active = selectedId === item.id;
@@ -161,7 +164,7 @@ export function QuickChipSection({
                         onClick={() => onSelect(active ? undefined : item.id)}
                         aria-pressed={active}
                         className={cn(
-                          'cursor-pointer rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70',
+                          'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs',
                           active
                             ? 'border-gold-300/60 bg-gradient-to-b from-gold-300/22 to-gold-500/12 backdrop-blur-sm text-gold-100 shadow-[inset_0_1px_0_rgba(255,248,220,0.24),0_0_14px_-4px_rgba(245,185,66,0.45)]'
                             : 'border-white/10 bg-obsidian-950/70 text-zinc-300 hover:border-white/25 hover:text-white',
@@ -172,7 +175,7 @@ export function QuickChipSection({
                     );
                   })}
 
-                  {hasMore && !isExpanded && !isSearching && (
+                  {!isMobile && hasMore && !isExpanded && !isSearching && (
                     <motion.button
                       key="expand-all-chips"
                       type="button"
@@ -184,14 +187,14 @@ export function QuickChipSection({
                       whileTap={{ scale: 0.97 }}
                       transition={{ duration: 0.16, ease: EXPAND_EASE }}
                       onClick={() => setIsExpanded(true)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-white/15 bg-obsidian-950/40 px-3.5 py-1 text-xs font-semibold text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-white/15 bg-obsidian-950/40 px-3 py-1 text-[11px] font-semibold text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {expandLabel}
                     </motion.button>
                   )}
                 </AnimatePresence>
-              </div>
+              </HorizontalScrollRow>
 
               <AnimatePresence initial={false}>
                 {isSearching && displayedItems.length === 0 && (

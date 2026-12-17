@@ -90,14 +90,13 @@ export function CatalogPage() {
 
   const totalFound = carsQuery.data?.totalCount ?? 0;
   const cars = carsQuery.data?.items ?? [];
+  const carsListKey = cars.map((car) => car.id).join(',');
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-4 sm:space-y-7">
       <CatalogHero
         activeCount={countQuery.data}
-        activeFiltersCount={activeFiltersCount}
         onScrollToCatalog={scrollToQuickSelect}
-        onOpenMobileFilters={() => setMobileFiltersOpen(true)}
       />
 
       <QuickVehicleSelector
@@ -132,8 +131,8 @@ export function CatalogPage() {
         </aside>
 
         <section className="space-y-4 lg:col-span-9">
-          <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex min-h-10 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+            <div className="min-w-0">
               <p className="flex items-center gap-1 text-sm font-semibold text-zinc-300">
                 <span>Найдено:</span>
                 <span className="relative inline-flex h-5 min-w-[1.25rem] items-center justify-center overflow-hidden font-mono font-bold text-gold-400">
@@ -151,21 +150,21 @@ export function CatalogPage() {
                   </AnimatePresence>
                 </span>
                 {selectionLabel && (
-                  <span className="text-zinc-400"> · {selectionLabel}</span>
+                  <span className="truncate text-zinc-400"> · {selectionLabel}</span>
                 )}
               </p>
+            </div>
+
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
               <Button
                 variant="secondary"
                 size="sm"
-                className="lg:hidden"
-                leftIcon={<SlidersHorizontal className="h-3.5 w-3.5 text-ember-400" />}
+                className="h-9 shrink-0 whitespace-nowrap lg:hidden"
+                leftIcon={<SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-ember-400" />}
                 onClick={() => setMobileFiltersOpen(true)}
               >
-                Фильтры {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ''}
+                Фильтры{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
               </Button>
-            </div>
-
-            <div className="flex w-full items-center justify-end gap-2.5 sm:w-auto">
               <div className="flex-1 sm:w-48 sm:flex-none">
                 <Select
                   aria-label="Сортировка"
@@ -184,7 +183,7 @@ export function CatalogPage() {
               <div
                 role="group"
                 aria-label="Вид отображения"
-                className="inline-flex h-9 items-center rounded-lg border border-white/10 bg-obsidian-900 p-0.5"
+                className="hidden h-9 items-center rounded-lg border border-white/10 bg-obsidian-900 p-0.5 sm:inline-flex"
               >
                 {(
                   [
@@ -267,25 +266,32 @@ export function CatalogPage() {
             />
           ) : (
             <>
-              <div
-                className={cn(
-                  viewMode === 'list'
-                    ? 'flex flex-col gap-3.5'
-                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3',
-                )}
-              >
-                {cars.map((car) => (
-                  <CarCard
-                    key={car.id}
-                    car={car}
-                    viewMode={viewMode}
-                    isFavourite={favouriteIds.has(car.id)}
-                    onToggleFavourite={(carId, isFav) =>
-                      toggleFavourite.mutate({ carId, isCurrentlyFavourite: isFav })
-                    }
-                  />
-                ))}
-              </div>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={carsListKey}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className={cn(
+                    viewMode === 'list'
+                      ? 'flex flex-col gap-3.5'
+                      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3',
+                  )}
+                >
+                  {cars.map((car) => (
+                    <CarCard
+                      key={car.id}
+                      car={car}
+                      viewMode={viewMode}
+                      isFavourite={favouriteIds.has(car.id)}
+                      onToggleFavourite={(carId, isFav) =>
+                        toggleFavourite.mutate({ carId, isCurrentlyFavourite: isFav })
+                      }
+                    />
+                  ))}
+                </motion.div>
+              </AnimatePresence>
 
               {carsQuery.data && (
                 <Pagination

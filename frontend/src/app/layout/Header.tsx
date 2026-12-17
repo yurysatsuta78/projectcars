@@ -48,14 +48,14 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-white/8 bg-obsidian-950/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-7">
-            <Link to="/" className="group flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold-400/40 bg-gradient-to-br from-ember-500/20 to-gold-400/15 text-gold-300 transition-transform duration-150 group-hover:scale-105">
-                <CarFront className="h-5 w-5" />
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-7">
+            <Link to="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-gold-400/40 bg-gradient-to-br from-ember-500/20 to-gold-400/15 text-gold-300 transition-transform duration-150 group-hover:scale-105 sm:h-9 sm:w-9">
+                <CarFront className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
               <div className="leading-none">
-                <span className="text-[17px] font-extrabold tracking-tight text-white">
+                <span className="text-[15px] font-extrabold tracking-tight text-white sm:text-[17px]">
                   Project<span className="text-gold-gradient">Cars</span>
                 </span>
                 <span className="mt-0.5 hidden text-[9px] font-semibold tracking-[0.18em] text-zinc-500 uppercase sm:block">
@@ -139,8 +139,10 @@ export function Header() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
-            <CurrencySwitcher layoutId="header-mobile-bar-currency" />
+          <div className="flex shrink-0 items-center gap-2.5 md:hidden">
+            <div className="hidden min-[420px]:block">
+              <CurrencySwitcher layoutId="header-mobile-bar-currency" />
+            </div>
             <Button
               variant="secondary"
               size="icon"
@@ -160,6 +162,11 @@ export function Header() {
         side="right"
       >
         <div className="flex flex-col gap-2">
+          <div className="mb-2 flex items-center justify-between rounded-xl border border-white/8 bg-obsidian-950/60 px-3 py-2">
+            <span className="text-xs font-semibold text-zinc-400">Валюта</span>
+            <CurrencySwitcher layoutId="drawer-currency" />
+          </div>
+
           <NavLink
             to="/"
             end

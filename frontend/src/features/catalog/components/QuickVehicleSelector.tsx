@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronUp, Plus, RotateCw, Search, X } from 'lucide-react';
 import { isApiError } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/cn';
 import { Button, Skeleton } from '@/shared/ui';
+import { HorizontalScrollRow, useIsMobile } from '@/features/catalog/components/HorizontalScrollRow';
 import { QuickChipSection, type QuickChipItem } from '@/features/catalog/components/QuickChipSection';
 import { useBrands, useGenerations, useModels } from '@/features/catalog/hooks/useCatalogQueries';
 import type { Brand, Generation } from '@/features/catalog/types/catalogTypes';
@@ -84,7 +85,7 @@ function BrandLogoTile({ brand, isSelected, onSelect }: BrandLogoTileProps) {
       onClick={onSelect}
       aria-pressed={isSelected}
       className={cn(
-        'group relative flex h-[84px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70',
+        'group relative flex h-[66px] w-[78px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:h-[84px] sm:w-auto sm:gap-1.5 sm:px-2 sm:py-2.5',
         isSelected
           ? 'border-gold-400/75 bg-gradient-to-b from-gold-300/18 to-gold-500/8 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,248,220,0.22),0_0_20px_-6px_rgba(245,185,66,0.42)]'
           : 'border-white/8 bg-obsidian-950/75 hover:border-white/20 hover:bg-obsidian-850/90',
@@ -101,7 +102,7 @@ function BrandLogoTile({ brand, isSelected, onSelect }: BrandLogoTileProps) {
         </motion.span>
       )}
 
-      <div className="flex h-8 w-10 items-center justify-center">
+      <div className="flex h-7 w-14 items-center justify-center sm:h-8">
         {brand.imageUrl && !imgFailed ? (
           <img
             src={brand.imageUrl}
@@ -109,7 +110,7 @@ function BrandLogoTile({ brand, isSelected, onSelect }: BrandLogoTileProps) {
             loading="lazy"
             onError={() => setImgFailed(true)}
             className={cn(
-              'max-h-8 max-w-10 object-contain transition-all duration-150',
+              'max-h-7 max-w-12 object-contain transition-all duration-150',
               isSelected
                 ? 'scale-105 opacity-100 brightness-110'
                 : 'opacity-80 group-hover:scale-105 group-hover:opacity-100',
@@ -144,6 +145,37 @@ export function QuickVehicleSelector({
 }: QuickVehicleSelectorProps) {
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [brandSearch, setBrandSearch] = useState('');
+  const isMobile = useIsMobile();
+  const effectiveShowAllBrands = isMobile || showAllBrands;
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    const el = cardRef.current;
+    if (!el) return;
+
+    let prevHeight = el.getBoundingClientRect().height;
+    let remainder = 0;
+
+    const observer = new ResizeObserver(() => {
+      const nextHeight = el.getBoundingClientRect().height;
+      const delta = nextHeight - prevHeight;
+      prevHeight = nextHeight;
+
+      remainder += delta;
+      const wholePx = Math.trunc(remainder);
+      if (wholePx !== 0) {
+        remainder -= wholePx;
+        window.scrollTo({
+          top: Math.max(0, window.scrollY + wholePx),
+          behavior: 'instant',
+        });
+      }
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isMobile]);
 
   const brandsQuery = useBrands();
   const modelsQuery = useModels(selectedBrandId, Boolean(selectedBrandId));
@@ -185,24 +217,24 @@ export function QuickVehicleSelector({
 
   const primaryBrands = useMemo(() => {
     const top = sortedBrands.slice(0, COLLAPSED_BRAND_SLOTS);
-    if (!showAllBrands && selectedBrand && !top.some((b) => b.id === selectedBrand.id)) {
+    if (!effectiveShowAllBrands && selectedBrand && !top.some((b) => b.id === selectedBrand.id)) {
       return [...top.slice(0, COLLAPSED_BRAND_SLOTS - 1), selectedBrand];
     }
     return top;
-  }, [sortedBrands, showAllBrands, selectedBrand]);
+  }, [sortedBrands, effectiveShowAllBrands, selectedBrand]);
 
   const normalizedQuery = brandSearch.trim().toLowerCase();
-  const isSearchingBrands = showAllBrands && normalizedQuery.length > 0;
+  const isSearchingBrands = effectiveShowAllBrands && normalizedQuery.length > 0;
 
   const displayedBrands = useMemo(() => {
-    if (!showAllBrands) {
+    if (!effectiveShowAllBrands) {
       return primaryBrands;
     }
     if (!normalizedQuery) {
       return sortedBrands;
     }
     return sortedBrands.filter((b) => b.name.toLowerCase().includes(normalizedQuery));
-  }, [showAllBrands, primaryBrands, sortedBrands, normalizedQuery]);
+  }, [effectiveShowAllBrands, primaryBrands, sortedBrands, normalizedQuery]);
 
   const hasMoreBrands = sortedBrands.length > COLLAPSED_BRAND_SLOTS;
 
@@ -219,14 +251,14 @@ export function QuickVehicleSelector({
             Быстрый выбор
           </h2>
         </div>
-        <div className="surface-card rounded-2xl p-4 sm:p-5">
+        <div ref={cardRef} className="surface-card rounded-2xl p-4 sm:p-5">
           <div className="space-y-3">
             <div className="flex min-h-8 items-center">
               <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 pt-0.5 sm:grid-cols-5 lg:grid-cols-10">
+            <div className="flex gap-2 overflow-x-auto pt-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:pt-0.5 sm:pb-0 lg:grid-cols-10">
               {Array.from({ length: 10 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-[84px] rounded-xl" />
+                <Skeleton key={idx} className="h-[66px] w-[78px] shrink-0 rounded-xl sm:h-[84px] sm:w-auto" />
               ))}
             </div>
           </div>
@@ -242,7 +274,7 @@ export function QuickVehicleSelector({
         <h2 className="text-[11px] font-bold tracking-[0.14em] text-zinc-400 uppercase">
           Быстрый выбор
         </h2>
-        <div className="surface-card rounded-2xl p-4 sm:p-5">
+        <div ref={cardRef} className="surface-card rounded-2xl p-4 sm:p-5">
           <div className="space-y-3">
             <div className="flex min-h-8 items-center">
               <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
@@ -291,14 +323,14 @@ export function QuickVehicleSelector({
         )}
       </div>
 
-      <div className="surface-card rounded-2xl p-4 sm:p-5">
+      <div ref={cardRef} className="surface-card rounded-2xl p-3.5 sm:p-5">
         {/* Step 1: Brand — constant min-h-8 header prevents vertical jump on toggle */}
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-zinc-300">Выберите марку:</p>
 
             <AnimatePresence initial={false}>
-              {showAllBrands && (
+              {effectiveShowAllBrands && (
                 <motion.div
                   key="brand-search-controls"
                   initial={{ opacity: 0, x: 10 }}
@@ -327,21 +359,23 @@ export function QuickVehicleSelector({
                       </button>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleCollapseBrands}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-obsidian-950/75 px-2.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-ember-500/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
-                  >
-                    <ChevronUp className="h-3.5 w-3.5 text-ember-400" />
-                    Свернуть
-                  </button>
+                  {!isMobile && (
+                    <button
+                      type="button"
+                      onClick={handleCollapseBrands}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-obsidian-950/75 px-2.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-ember-500/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
+                    >
+                      <ChevronUp className="h-3.5 w-3.5 text-ember-400" />
+                      Свернуть
+                    </button>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          <div className="relative min-h-[86px]">
-            <div className="grid grid-cols-3 gap-2.5 pt-0.5 sm:grid-cols-5 lg:grid-cols-10">
+          <div className="relative min-h-[70px] sm:min-h-[86px]">
+            <HorizontalScrollRow className="gap-2 pt-1.5 pb-1.5 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:pt-0.5 sm:pb-0 lg:grid-cols-10">
               <AnimatePresence mode="popLayout" initial={false}>
                 {displayedBrands.map((brand) => (
                   <BrandLogoTile
@@ -354,7 +388,7 @@ export function QuickVehicleSelector({
                   />
                 ))}
 
-                {hasMoreBrands && !showAllBrands && (
+                {!isMobile && hasMoreBrands && !showAllBrands && (
                   <motion.button
                     key="expand-all-brands"
                     layout="position"
@@ -366,14 +400,14 @@ export function QuickVehicleSelector({
                     whileTap={{ scale: 0.97 }}
                     transition={{ duration: 0.16, ease: EXPAND_EASE }}
                     onClick={() => setShowAllBrands(true)}
-                    className="flex h-[84px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/15 bg-obsidian-950/40 px-2 py-2.5 text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70"
+                    className="flex h-[66px] w-[78px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/15 bg-obsidian-950/40 px-1.5 py-1.5 text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:h-[84px] sm:w-auto sm:gap-1.5 sm:px-2 sm:py-2.5"
                   >
                     <Plus className="h-5 w-5" />
                     <span className="text-[11px] font-semibold">Все марки</span>
                   </motion.button>
                 )}
               </AnimatePresence>
-            </div>
+            </HorizontalScrollRow>
 
             <AnimatePresence initial={false}>
               {isSearchingBrands && displayedBrands.length === 0 && (
