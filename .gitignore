@@ -286,6 +286,9 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
 
 # Visual Studio 6 build log
 *.plg
@@ -372,5 +375,6 @@ GEMINI.md
 .env
 .env.*
 !.env.example
+!frontend/.env.example
 *credentials*.json
 *secret*.json

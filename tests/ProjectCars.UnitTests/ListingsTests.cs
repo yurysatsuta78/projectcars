@@ -427,5 +427,13 @@ public sealed class ListingsTests
         Assert.Equal(1, paged.Value.TotalCount);
         Assert.Single(paged.Value.Items);
         Assert.Equal("http://cdn/projectcars/cars/fav.jpg", paged.Value.Items[0].Images[0].ImageUrl);
+
+        // GetUserFavouriteIds returns all favourite car IDs
+        IReadOnlyList<Guid> expectedIds = [car.Id];
+        favRepo.GetUserFavouriteIdsAsync(userId, Arg.Any<CancellationToken>()).Returns(expectedIds);
+        var idsHandler = new GetUserFavouriteIdsQueryHandler(favRepo);
+        var idsResult = await idsHandler.Handle(new GetUserFavouriteIdsQuery(userId), default);
+        Assert.True(idsResult.IsSuccess);
+        Assert.Equal([car.Id], idsResult.Value);
     }
 }
