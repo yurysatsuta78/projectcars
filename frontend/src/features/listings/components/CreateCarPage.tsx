@@ -113,12 +113,12 @@ export function CreateCarPage() {
               setSelectedBrandId(brandId);
               setSelectedModelId('');
               setSelectedGeneration(undefined);
-              setValue('generationId', '', { shouldValidate: true });
+              setValue('generationId', '', { shouldValidate: false });
             }}
             onModelChange={(modelId) => {
               setSelectedModelId(modelId);
               setSelectedGeneration(undefined);
-              setValue('generationId', '', { shouldValidate: true });
+              setValue('generationId', '', { shouldValidate: false });
             }}
             onGenerationChange={(nextGenId, gen) => {
               setSelectedGeneration(gen);
@@ -135,7 +135,7 @@ export function CreateCarPage() {
               cityError={errors.cityId?.message}
               onRegionChange={(regionId) => {
                 setSelectedRegionId(regionId);
-                setValue('cityId', '', { shouldValidate: true });
+                setValue('cityId', '', { shouldValidate: false });
               }}
               onCityChange={(nextCityId) =>
                 setValue('cityId', nextCityId, { shouldValidate: true })

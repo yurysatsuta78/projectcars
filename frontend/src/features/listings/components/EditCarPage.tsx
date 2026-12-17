@@ -266,7 +266,7 @@ export function EditCarPage() {
             onRegionChange={(nextRegionId) => {
               setSelectedRegionId(nextRegionId);
               if (nextRegionId) {
-                setValue('cityId', '', { shouldValidate: true });
+                setValue('cityId', '', { shouldValidate: false });
               }
             }}
             onCityChange={(nextCityId) =>
