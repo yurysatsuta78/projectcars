@@ -23,9 +23,13 @@ export function FavouritesPage() {
           </p>
         </div>
         {query.data && query.data.totalCount > 0 && (
-          <span className="font-mono text-sm font-semibold text-gold-300">
-            Всего: {query.data.totalCount}
-          </span>
+          <div className="inline-flex items-center gap-2 rounded-full border border-gold-400/25 bg-gradient-to-r from-obsidian-900/90 to-ember-500/10 px-4 py-1.5 text-xs font-medium text-zinc-300 shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+            <span>Всего:</span>
+            <span className="text-sm font-bold text-gold-300 tabular-nums">
+              {query.data.totalCount}
+            </span>
+          </div>
         )}
       </div>
 

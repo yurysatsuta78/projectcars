@@ -85,7 +85,7 @@ export function CatalogPage() {
   const carsListKey = cars.map((car) => car.id).join(',');
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div>
       <AnimatePresence initial={false}>
         {activeFiltersCount === 0 && (
           <motion.div
@@ -96,7 +96,9 @@ export function CatalogPage() {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <CatalogHero activeCount={countQuery.data} />
+            <div className="pb-3 sm:pb-4">
+              <CatalogHero activeCount={countQuery.data} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -112,7 +114,10 @@ export function CatalogPage() {
         onSelectGeneration={(generationId) => updateCriteria({ generationId })}
       />
 
-      <div id="catalog-results" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div
+        id="catalog-results"
+        className="mt-3 grid scroll-mt-[68px] grid-cols-1 gap-6 sm:mt-4 sm:scroll-mt-[76px] lg:grid-cols-12"
+      >
         <aside className="hidden lg:col-span-3 lg:block">
           <Card className="p-4">
             <CarFiltersPanel
