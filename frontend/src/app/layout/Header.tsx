@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Heart,
+  LayoutGrid,
   LogOut,
   Menu,
   PlusCircle,
@@ -185,6 +186,7 @@ export function Header() {
             onClick={() => setMobileMenuOpen(false)}
             className={mobileLinkClass}
           >
+            <LayoutGrid className="h-4 w-4 text-gold-400" />
             Каталог автомобилей
           </NavLink>
 

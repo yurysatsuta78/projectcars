@@ -84,8 +84,30 @@ export function CatalogPage() {
   const cars = carsQuery.data?.items ?? [];
   const carsListKey = cars.map((car) => car.id).join(',');
 
+  const BRAND_SCROLL_DURATION_MS = 240;
+
+function smoothScrollToTop(durationMs = BRAND_SCROLL_DURATION_MS) {
+  const startY = window.scrollY;
+  if (startY <= 0) return;
+
+  const startTime = performance.now();
+
+  function step(now: number) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / durationMs, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const nextY = Math.round(startY * (1 - eased));
+    window.scrollTo({ top: nextY, behavior: 'instant' });
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    }
+  }
+
+  window.requestAnimationFrame(step);
+}
+
   return (
-    <div>
+    <div className="[overflow-anchor:none]">
       <AnimatePresence initial={false}>
         {activeFiltersCount === 0 && (
           <motion.div
@@ -107,9 +129,12 @@ export function CatalogPage() {
         selectedBrandId={criteria.brandId}
         selectedModelId={criteria.modelId}
         selectedGenerationId={criteria.generationId}
-        onSelectBrand={(brandId) =>
-          updateCriteria({ brandId, modelId: undefined, generationId: undefined })
-        }
+        onSelectBrand={(brandId) => {
+          updateCriteria({ brandId, modelId: undefined, generationId: undefined });
+          if (brandId) {
+            smoothScrollToTop();
+          }
+        }}
         onSelectModel={(modelId) => updateCriteria({ modelId, generationId: undefined })}
         onSelectGeneration={(generationId) => updateCriteria({ generationId })}
       />
@@ -119,7 +144,7 @@ export function CatalogPage() {
         className="mt-3 grid scroll-mt-[68px] grid-cols-1 gap-6 sm:mt-4 sm:scroll-mt-[76px] lg:grid-cols-12"
       >
         <aside className="hidden lg:col-span-3 lg:block">
-          <Card className="p-4">
+          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain p-4">
             <CarFiltersPanel
               criteria={criteria}
               onChange={(patch) => updateCriteria(patch)}
