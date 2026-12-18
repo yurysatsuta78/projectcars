@@ -11,6 +11,17 @@ export interface ApiRequestOptions<T> {
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const LOCAL_MINIO_URL_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1):9000(\/.*)$/;
+
+function rewriteLocalMinioUrl(_key: string, value: unknown): unknown {
+  if (typeof value === 'string') {
+    const match = LOCAL_MINIO_URL_RE.exec(value);
+    if (match) {
+      return `/minio${match[1]}`;
+    }
+  }
+  return value;
+}
 
 let activeRefreshPromise: Promise<boolean> | null = null;
 let onAuthFailureHandler: (() => void) | null = null;
@@ -63,7 +74,7 @@ async function parseResponseBody(response: Response): Promise<unknown> {
 
   if (contentType.includes('json') || contentType.includes('problem+json')) {
     try {
-      return JSON.parse(rawText) as unknown;
+      return JSON.parse(rawText, rewriteLocalMinioUrl) as unknown;
     } catch {
       return rawText;
     }

@@ -5,6 +5,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const apiProxyTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5000';
+const minioProxyTarget =
+  process.env.MINIO_PROXY_TARGET ??
+  (process.env.API_PROXY_TARGET ? 'http://minio:9000' : 'http://localhost:9000');
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -20,6 +23,11 @@ export default defineConfig({
       '/api': {
         target: apiProxyTarget,
         changeOrigin: true,
+      },
+      '/minio': {
+        target: minioProxyTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/minio/, ''),
       },
     },
   },
