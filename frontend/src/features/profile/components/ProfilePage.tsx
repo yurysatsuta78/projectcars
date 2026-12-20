@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CarFront, KeyRound, PlusCircle, User } from 'lucide-react';
+import { CarFront, KeyRound, User } from 'lucide-react';
 import { formatPhoneDisplay } from '@/shared/lib/formatters';
-import { Badge, Button, Card, Tabs } from '@/shared/ui';
+import { Badge, Card, Tabs } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { ChangePasswordTab } from '@/features/profile/components/ChangePasswordTab';
 import { MyCarsTab } from '@/features/profile/components/MyCarsTab';
@@ -16,27 +15,21 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-col gap-4 border-gold-400/20 p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold-400/35 bg-gradient-to-br from-ember-500/25 to-gold-400/15 text-xl font-extrabold text-gold-300">
-            {user?.name.slice(0, 1).toUpperCase()}
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-extrabold text-white sm:text-2xl">
-                {user?.name} {user?.surname}
-              </h1>
-              {isAdmin && <Badge variant="gold">Admin</Badge>}
-            </div>
-            <p className="mt-0.5 font-mono text-sm text-zinc-400">
-              {user ? formatPhoneDisplay(user.phoneNumber) : ''}
-            </p>
-          </div>
+      <Card className="flex items-center gap-4 border-gold-400/20 p-6">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold-400/35 bg-gradient-to-br from-ember-500/25 to-gold-400/15 text-xl font-extrabold text-gold-300">
+          {user?.name.slice(0, 1).toUpperCase()}
         </div>
-
-        <Link to="/cars/new">
-          <Button leftIcon={<PlusCircle className="h-4 w-4" />}>Новое объявление</Button>
-        </Link>
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold text-white sm:text-2xl">
+              {user?.name} {user?.surname}
+            </h1>
+            {isAdmin && <Badge variant="gold">Admin</Badge>}
+          </div>
+          <p className="mt-0.5 font-mono text-sm text-zinc-400">
+            {user ? formatPhoneDisplay(user.phoneNumber) : ''}
+          </p>
+        </div>
       </Card>
 
       <Tabs
