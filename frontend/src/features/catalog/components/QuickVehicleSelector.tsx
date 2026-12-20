@@ -443,7 +443,7 @@ export function QuickVehicleSelector({
                     whileTap={{ scale: 0.97 }}
                     transition={{ duration: 0.16, ease: EXPAND_EASE }}
                     onClick={() => setShowAllBrands(true)}
-                    className="flex h-[64px] w-[78px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/15 bg-obsidian-950/40 px-1.5 py-1.5 text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:h-[74px] sm:w-auto sm:gap-1 sm:px-2 sm:py-2"
+                    className="flex h-[64px] w-[78px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-white/8 bg-obsidian-950/70 px-1.5 py-1.5 text-zinc-300 transition-colors hover:border-white/25 hover:bg-obsidian-850/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:h-[74px] sm:w-auto sm:gap-1 sm:px-2 sm:py-2"
                   >
                     <Plus className="h-5 w-5" />
                     <span className="text-[11px] font-semibold">Все марки</span>
