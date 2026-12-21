@@ -110,10 +110,10 @@ export function Header() {
             >
               <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
                 <span className="hidden xl:inline">
-                  {isAuctionsSection ? 'Выставить на аукцион' : 'Подать объявление'}
+                  {isAuctionsSection ? 'Создать лот' : 'Подать объявление'}
                 </span>
                 <span className="xl:hidden">
-                  {isAuctionsSection ? 'Выставить' : 'Подать'}
+                  {isAuctionsSection ? 'Создать лот' : 'Подать'}
                 </span>
               </Button>
             </Link>
@@ -223,7 +223,7 @@ export function Header() {
             className={mobileLinkClass}
           >
             <PlusCircle className="h-4 w-4 text-ember-400" />
-            {isAuctionsSection ? 'Выставить на аукцион' : 'Подать объявление'}
+            {isAuctionsSection ? 'Создать лот' : 'Подать объявление'}
           </NavLink>
 
           {isAuthenticated && (
