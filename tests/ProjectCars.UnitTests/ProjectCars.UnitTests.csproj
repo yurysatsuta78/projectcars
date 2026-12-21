@@ -25,6 +25,10 @@
     <ProjectReference Include="..\..\src\Services\Catalog\Catalog.Application\Catalog.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Listings\Listings.Application\Listings.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Listings\Listings.Infrastructure\Listings.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Billing\Billing.Application\Billing.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Billing\Billing.Infrastructure\Billing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Auctions\Auctions.Application\Auctions.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Auctions\Auctions.Infrastructure\Auctions.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
