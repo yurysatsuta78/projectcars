@@ -131,7 +131,7 @@ export function AuctionsPage() {
   const lots = lotsQuery.data?.items ?? [];
   const lotsListKey = lots.map((l) => l.id).join(',');
 
-  const activeFiltersCount = useMemo(() => {
+  const criteriaFiltersCount = useMemo(() => {
     const scalarFields = [
       criteria.brandId,
       criteria.modelId,
@@ -154,13 +154,11 @@ export function AuctionsPage() {
       criteria.searchText?.trim() || undefined,
     ].filter((v) => v !== undefined && v !== '').length;
 
-    return (
-      scalarFields +
-      selectedOptions.length +
-      (noReserveOnly ? 1 : 0) +
-      (vinVerifiedOnly ? 1 : 0)
-    );
-  }, [criteria, selectedOptions, noReserveOnly, vinVerifiedOnly]);
+    return scalarFields + selectedOptions.length;
+  }, [criteria, selectedOptions]);
+
+  const activeFiltersCount =
+    criteriaFiltersCount + (noReserveOnly ? 1 : 0) + (vinVerifiedOnly ? 1 : 0);
 
   function handleTabChange(nextTab: AuctionFeedTab) {
     setTab(nextTab);
@@ -169,9 +167,9 @@ export function AuctionsPage() {
 
   return (
     <div className="[overflow-anchor:none]">
-      {/* Hero matching CatalogHero 1:1 — collapses when any filter/brand is selected */}
+      {/* Hero matching CatalogHero 1:1 — collapses when any catalog/sidebar filter is selected */}
       <AnimatePresence initial={false}>
-        {activeFiltersCount === 0 && (
+        {criteriaFiltersCount === 0 && (
           <motion.div
             key="auctions-hero"
             initial={{ opacity: 0, height: 0 }}
@@ -270,7 +268,7 @@ export function AuctionsPage() {
               criteria={criteria}
               onChange={handleCriteriaChange}
               onReset={handleResetFilters}
-              activeCount={activeFiltersCount}
+              activeCount={criteriaFiltersCount}
             />
           </Card>
         </aside>
@@ -333,7 +331,7 @@ export function AuctionsPage() {
                 leftIcon={<SlidersHorizontal className="h-3.5 w-3.5 text-ember-400" />}
                 onClick={() => setMobileFiltersOpen(true)}
               >
-                Фильтры{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
+                Фильтры{criteriaFiltersCount > 0 ? ` (${criteriaFiltersCount})` : ''}
               </Button>
               <div className="flex-1 sm:w-48 sm:flex-none">
                 <Select
@@ -419,7 +417,7 @@ export function AuctionsPage() {
           criteria={criteria}
           onChange={handleCriteriaChange}
           onReset={handleResetFilters}
-          activeCount={activeFiltersCount}
+          activeCount={criteriaFiltersCount}
         />
       </Drawer>
     </div>
