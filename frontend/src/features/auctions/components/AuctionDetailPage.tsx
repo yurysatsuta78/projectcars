@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Calendar,
   CarFront,
+  Check,
   CheckCircle2,
   Clock,
   Flame,
@@ -15,6 +16,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { ApiError } from '@/shared/api/errors';
+import { CAR_OPTION_GROUPS } from '@/shared/config/carConstants';
 import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -64,6 +66,15 @@ export function AuctionDetailPage() {
         isMain: img.isMain,
       })),
     [lot?.images],
+  );
+
+  const activeOptionGroups = useMemo(
+    () =>
+      CAR_OPTION_GROUPS.map((group) => ({
+        title: group.title,
+        items: group.items.filter((item) => lot?.options?.[item.key]),
+      })).filter((group) => group.items.length > 0),
+    [lot?.options],
   );
 
   if (lotQuery.isPending) {
@@ -190,8 +201,8 @@ export function AuctionDetailPage() {
             </span>
           )}
           {connected && (
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
-              <Wifi className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-zinc-400">
+              <Wifi className="h-3.5 w-3.5 text-gold-400" />
               Live
             </span>
           )}
@@ -228,6 +239,29 @@ export function AuctionDetailPage() {
             </p>
           </Card>
 
+          {activeOptionGroups.length > 0 && (
+            <Card className="p-6">
+              <h2 className="mb-4 text-lg font-bold text-white">Комплектация и опции</h2>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {activeOptionGroups.map((group) => (
+                  <div key={group.title} className="space-y-2.5">
+                    <h3 className="text-xs font-bold tracking-wider text-gold-400 uppercase">
+                      {group.title}
+                    </h3>
+                    <ul className="space-y-1.5">
+                      {group.items.map((item) => (
+                        <li key={item.key} className="flex items-center gap-2 text-sm text-zinc-200">
+                          <Check className="h-4 w-4 shrink-0 text-ember-400" />
+                          {item.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           <AuctionQuestionsPanel lot={lot} />
         </div>
 
@@ -237,20 +271,20 @@ export function AuctionDetailPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                 {!lot.hasReserve ? (
-                  <Badge variant="gold">Без резерва</Badge>
+                  <Badge variant="default">Без резерва</Badge>
                 ) : lot.isReserveMet ? (
-                  <Badge variant="success">Резерв достигнут</Badge>
+                  <Badge variant="default">Резерв достигнут</Badge>
                 ) : (
                   <Badge variant="muted">Резерв не достигнут</Badge>
                 )}
                 {lot.isVinVerified ? (
-                  <Badge variant="success">
-                    <ShieldCheck className="h-3 w-3" />
+                  <Badge variant="default">
+                    <ShieldCheck className="h-3 w-3 text-gold-400" />
                     VIN подтверждён
                   </Badge>
                 ) : lot.vin ? (
                   <Badge variant="default">
-                    <CheckCircle2 className="h-3 w-3" />
+                    <CheckCircle2 className="h-3 w-3 text-zinc-400" />
                     VIN указан
                   </Badge>
                 ) : null}
@@ -333,8 +367,8 @@ export function AuctionDetailPage() {
                   <span>Шаг: +${formatNumber(lot.bidStep)}</span>
                 </div>
                 {lot.currentWinnerShortName && (
-                  <p className="mt-1.5 text-xs text-emerald-400">
-                    Лидер: <strong>{lot.currentWinnerShortName}</strong>
+                  <p className="mt-1.5 text-xs text-zinc-400">
+                    Лидер: <strong className="text-gold-300">{lot.currentWinnerShortName}</strong>
                   </p>
                 )}
               </div>
@@ -348,7 +382,7 @@ export function AuctionDetailPage() {
                         <Button
                           key={extraSteps}
                           size="sm"
-                          variant={extraSteps === 0 ? 'primary' : 'gold-outline'}
+                          variant="secondary"
                           disabled={placeBidMutation.isPending || createSessionMutation.isPending}
                           onClick={() => void submitBid(amount)}
                           className="font-mono tabular-nums"

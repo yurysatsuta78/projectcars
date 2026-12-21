@@ -714,11 +714,86 @@ namespace Auctions.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.OwnsOne("Auctions.Domain.ValueObjects.AuctionCarOptions", "Options", b1 =>
+                        {
+                            b1.Property<Guid>("AuctionLotId");
+
+                            b1.Property<bool>("Abs");
+
+                            b1.Property<bool>("AirBags");
+
+                            b1.Property<bool>("AirConditioner");
+
+                            b1.Property<bool>("Asr");
+
+                            b1.Property<bool>("AutonomousHeater");
+
+                            b1.Property<bool>("BlindSpotSensor");
+
+                            b1.Property<bool>("ClimateControl");
+
+                            b1.Property<bool>("CruiseControl");
+
+                            b1.Property<bool>("ElectricSeats");
+
+                            b1.Property<bool>("Esp");
+
+                            b1.Property<bool>("FrontElectroWindows");
+
+                            b1.Property<bool>("HeatedMirrors");
+
+                            b1.Property<bool>("HeatedSeats");
+
+                            b1.Property<bool>("HeatedSteeringWheel");
+
+                            b1.Property<bool>("HeatedWindshield");
+
+                            b1.Property<bool>("Immobilizer");
+
+                            b1.Property<bool>("IsRegistered");
+
+                            b1.Property<bool>("IsTradable");
+
+                            b1.Property<bool>("PanoramicRoof");
+
+                            b1.Property<bool>("ParkingSensors");
+
+                            b1.Property<bool>("RainSensor");
+
+                            b1.Property<bool>("RearElectroWindows");
+
+                            b1.Property<bool>("RearViewCamera");
+
+                            b1.Property<bool>("RoofRails");
+
+                            b1.Property<bool>("Signaling");
+
+                            b1.Property<bool>("SteeringWheelMultimedia");
+
+                            b1.Property<bool>("SunRoof");
+
+                            b1.Property<bool>("TowBar");
+
+                            b1.HasKey("AuctionLotId");
+
+                            b1.ToTable("auction_lots");
+
+                            b1
+                                .ToJson("options")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AuctionLotId");
+                        });
+
                     b.Navigation("City");
 
                     b.Navigation("CurrentWinner");
 
                     b.Navigation("Generation");
+
+                    b.Navigation("Options")
+                        .IsRequired();
 
                     b.Navigation("Seller");
                 });

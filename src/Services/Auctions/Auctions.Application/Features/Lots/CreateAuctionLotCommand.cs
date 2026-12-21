@@ -36,7 +36,8 @@ public sealed record CreateAuctionLotCommand(
     int DurationHours,
     DateTime? RequestedStartsAtUtc,
     IReadOnlyList<FileUpload> Images,
-    FileUpload? VinPlateImage) : ICommand<Guid>;
+    FileUpload? VinPlateImage,
+    AuctionCarOptions? Options = null) : ICommand<Guid>;
 
 public sealed class CreateAuctionLotCommandValidator : AbstractValidator<CreateAuctionLotCommand>
 {
@@ -178,7 +179,8 @@ public sealed class CreateAuctionLotCommandHandler(
                 reservePrice: request.ReservePrice,
                 durationHours: request.DurationHours,
                 requestedStartsAtUtc: request.RequestedStartsAtUtc,
-                nowUtc: nowUtc);
+                nowUtc: nowUtc,
+                options: request.Options);
 
             if (lotResult.IsFailure)
             {

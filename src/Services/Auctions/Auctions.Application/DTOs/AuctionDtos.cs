@@ -1,5 +1,6 @@
 using Auctions.Domain.Entities;
 using Auctions.Domain.Enums;
+using Auctions.Domain.ValueObjects;
 using BuildingBlocks.Application.Storage;
 
 namespace Auctions.Application.DTOs;
@@ -102,6 +103,7 @@ public sealed record AuctionLotDetailDto(
     string CarState,
     string RegistrationCountry,
     string Description,
+    AuctionCarOptions Options,
     string? Vin,
     string? VinPlateImageUrl,
     bool IsVinVerified,
@@ -311,6 +313,7 @@ public static class AuctionDtoMapper
             CarState: lot.CarState,
             RegistrationCountry: lot.RegistrationCountry,
             Description: lot.Description,
+            Options: lot.Options,
             Vin: lot.Vin,
             VinPlateImageUrl: canSeeVinPlate ? urlResolver.Resolve(lot.VinPlateImageUrl) : null,
             IsVinVerified: lot.IsVinVerified,

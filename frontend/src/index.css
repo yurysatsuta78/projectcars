@@ -31,6 +31,10 @@
   --accent-border-hover: rgba(245, 185, 66, 0.35);
   --accent-ring: rgba(245, 185, 66, 0.14);
   --accent-thumb-shadow: rgba(245, 185, 66, 0.35);
+  --accent-btn-inset: rgba(255, 248, 220, 0.34);
+  --accent-btn-inset-hover: rgba(255, 248, 220, 0.46);
+  --accent-btn-shadow: rgba(217, 155, 38, 0.42);
+  --accent-btn-shadow-hover: rgba(245, 185, 66, 0.52);
 }
 
 [data-theme="blue"] {
@@ -52,6 +56,10 @@
   --accent-border-hover: rgba(96, 165, 250, 0.4);
   --accent-ring: rgba(59, 130, 246, 0.18);
   --accent-thumb-shadow: rgba(59, 130, 246, 0.4);
+  --accent-btn-inset: rgba(219, 234, 254, 0.34);
+  --accent-btn-inset-hover: rgba(219, 234, 254, 0.46);
+  --accent-btn-shadow: rgba(59, 130, 246, 0.42);
+  --accent-btn-shadow-hover: rgba(96, 165, 250, 0.52);
 }
 
 [data-theme="emerald"] {
@@ -73,6 +81,10 @@
   --accent-border-hover: rgba(52, 211, 153, 0.4);
   --accent-ring: rgba(16, 185, 129, 0.18);
   --accent-thumb-shadow: rgba(16, 185, 129, 0.4);
+  --accent-btn-inset: rgba(209, 250, 229, 0.34);
+  --accent-btn-inset-hover: rgba(209, 250, 229, 0.46);
+  --accent-btn-shadow: rgba(16, 185, 129, 0.42);
+  --accent-btn-shadow-hover: rgba(52, 211, 153, 0.52);
 }
 
 [data-theme="crimson"] {
@@ -94,6 +106,10 @@
   --accent-border-hover: rgba(248, 113, 113, 0.4);
   --accent-ring: rgba(239, 68, 68, 0.18);
   --accent-thumb-shadow: rgba(239, 68, 68, 0.4);
+  --accent-btn-inset: rgba(254, 226, 226, 0.34);
+  --accent-btn-inset-hover: rgba(254, 226, 226, 0.46);
+  --accent-btn-shadow: rgba(239, 68, 68, 0.42);
+  --accent-btn-shadow-hover: rgba(248, 113, 113, 0.52);
 }
 
 .theme-transition,

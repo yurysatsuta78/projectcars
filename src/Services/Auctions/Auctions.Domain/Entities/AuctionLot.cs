@@ -44,6 +44,7 @@ public sealed class AuctionLot : Entity
     public string CarState { get; private set; } = string.Empty;
     public string RegistrationCountry { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
+    public AuctionCarOptions Options { get; private set; } = new();
 
     // VIN & moderation
     public string? Vin { get; private set; }
@@ -111,7 +112,8 @@ public sealed class AuctionLot : Entity
         decimal? reservePrice,
         int durationHours,
         DateTime? requestedStartsAtUtc,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        AuctionCarOptions? options = null)
     {
         if (!VinValidator.IsValid(vin))
         {
@@ -166,6 +168,7 @@ public sealed class AuctionLot : Entity
             CarState = carState.Trim(),
             RegistrationCountry = registrationCountry.Trim(),
             Description = description.Trim(),
+            Options = options ?? new AuctionCarOptions(),
             Vin = VinValidator.Normalize(vin),
             VinPlateImageUrl = string.IsNullOrWhiteSpace(vinPlateImageUrl) ? null : vinPlateImageUrl.Trim(),
             IsVinVerified = false,

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DEFAULT_CAR_OPTIONS } from '@/shared/config/carConstants';
+import { carOptionsSchema } from '@/features/listings/types/carTypes';
 
 export const auctionStatusSchema = z.enum([
   'PendingSellerDeposit',
@@ -144,6 +146,7 @@ export const auctionLotDetailSchema = z.object({
   carState: z.string(),
   registrationCountry: z.string(),
   description: z.string(),
+  options: carOptionsSchema.optional().default(DEFAULT_CAR_OPTIONS),
   vin: z.string().nullable(),
   vinPlateImageUrl: z.string().nullable(),
   isVinVerified: z.boolean(),
@@ -264,8 +267,8 @@ export const AUCTION_STATUS_META: Record<
   PendingSellerDeposit: { label: 'Заморозка задатка', variant: 'muted' },
   PendingModeration: { label: 'На модерации', variant: 'orange' },
   Rejected: { label: 'Отклонён', variant: 'danger' },
-  Scheduled: { label: 'Скоро старт', variant: 'gold' },
-  Active: { label: 'Идут торги', variant: 'success' },
+  Scheduled: { label: 'Скоро старт', variant: 'default' },
+  Active: { label: 'Идут торги', variant: 'gold' },
   NoBids: { label: 'Без ставок', variant: 'muted' },
   ReserveNotMet: { label: 'Резерв не достигнут', variant: 'orange' },
   PendingConfirmation: { label: 'Ожидание сделки', variant: 'gold' },

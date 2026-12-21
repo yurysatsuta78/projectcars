@@ -4,7 +4,9 @@ import { Gavel, Info, ShieldCheck, Upload } from 'lucide-react';
 import {
   BODY_TYPES,
   CAR_COLORS,
+  CAR_OPTION_GROUPS,
   CAR_STATES,
+  DEFAULT_CAR_OPTIONS,
   DRIVE_TRAINS,
   ENGINE_TYPES,
   INTERIOR_COLORS,
@@ -13,9 +15,11 @@ import {
   MIN_CAR_YEAR,
   REGISTRATION_COUNTRIES,
   TRANSMISSION_TYPES,
+  type CarOptionKey,
+  type CarOptionsMap,
 } from '@/shared/config/carConstants';
 import { ApiError } from '@/shared/api/errors';
-import { Button, Card, Input, Select, Textarea, useToast } from '@/shared/ui';
+import { Button, Card, Checkbox, Input, Select, Textarea, useToast } from '@/shared/ui';
 import { VehicleCascadeSelect } from '@/features/catalog/components/VehicleCascadeSelect';
 import { LocationCascadeSelect } from '@/features/catalog/components/LocationCascadeSelect';
 import { ImageDropzone } from '@/features/listings/components/ImageDropzone';
@@ -57,6 +61,11 @@ export function CreateAuctionLotPage() {
   const [carState, setCarState] = useState<string>(CAR_STATES[0]);
   const [registrationCountry, setRegistrationCountry] = useState<string>(REGISTRATION_COUNTRIES[0]);
   const [description, setDescription] = useState('');
+  const [options, setOptions] = useState<CarOptionsMap>({ ...DEFAULT_CAR_OPTIONS });
+
+  function toggleOption(key: CarOptionKey, checked: boolean) {
+    setOptions((prev) => ({ ...prev, [key]: checked }));
+  }
 
   const [vin, setVin] = useState('');
   const [vinPlateImage, setVinPlateImage] = useState<File | null>(null);
@@ -107,6 +116,7 @@ export function CreateAuctionLotPage() {
     formData.append('carState', carState);
     formData.append('registrationCountry', registrationCountry);
     formData.append('description', description.trim());
+    formData.append('options', JSON.stringify(options));
     if (normalizedVin) formData.append('vin', normalizedVin);
     formData.append('startPrice', startPrice);
     formData.append('bidStep', bidStep);
@@ -217,6 +227,29 @@ export function CreateAuctionLotPage() {
           onChange={(e) => setDescription(e.target.value)}
           required
         />
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <h2 className="text-lg font-bold text-white">Комплектация и опции</h2>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {CAR_OPTION_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-2.5">
+              <h3 className="text-xs font-bold tracking-wider text-gold-400 uppercase">
+                {group.title}
+              </h3>
+              <div className="space-y-2">
+                {group.items.map((item) => (
+                  <Checkbox
+                    key={item.key}
+                    label={item.label}
+                    checked={options[item.key]}
+                    onChange={(e) => toggleOption(item.key, e.target.checked)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </Card>
 
       <Card className="space-y-4 p-6">

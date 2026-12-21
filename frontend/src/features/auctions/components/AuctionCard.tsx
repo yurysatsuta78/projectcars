@@ -60,11 +60,11 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
               {statusMeta.label}
             </Badge>
             {!lot.hasReserve ? (
-              <Badge variant="gold" className="bg-obsidian-950/85">
+              <Badge variant="default" className="bg-obsidian-950/85">
                 Без резерва
               </Badge>
             ) : lot.isReserveMet ? (
-              <Badge variant="success" className="bg-obsidian-950/85">
+              <Badge variant="default" className="bg-obsidian-950/85">
                 Резерв достигнут
               </Badge>
             ) : null}
@@ -72,8 +72,8 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
 
           {lot.isVinVerified && (
             <div className="absolute top-2.5 right-2.5">
-              <Badge variant="success" className="bg-obsidian-950/85">
-                <ShieldCheck className="h-3 w-3" />
+              <Badge variant="default" className="bg-obsidian-950/85">
+                <ShieldCheck className="h-3 w-3 text-gold-400" />
                 VIN
               </Badge>
             </div>
@@ -137,7 +137,7 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
             </span>
             <span className="flex shrink-0 items-center gap-1 font-semibold text-zinc-300">
               {lot.isVinVerified ? (
-                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                <CheckCircle2 className="h-3 w-3 text-gold-400" />
               ) : (
                 <Gavel className="h-3 w-3 text-gold-400" />
               )}

@@ -21,6 +21,7 @@ public sealed class AuctionLotConfiguration : IEntityTypeConfiguration<AuctionLo
         builder.Property(x => x.CarState).HasMaxLength(100);
         builder.Property(x => x.RegistrationCountry).HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(5000).IsRequired();
+        builder.OwnsOne(x => x.Options, o => o.ToJson("options"));
 
         builder.Property(x => x.Vin).HasMaxLength(17);
         builder.Property(x => x.VinPlateImageUrl).HasMaxLength(1000);

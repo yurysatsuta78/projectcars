@@ -15,9 +15,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-b from-gold-300/26 via-gold-400/18 to-gold-500/12 backdrop-blur-md text-gold-100 border border-gold-300/45 shadow-[inset_0_1px_0_rgba(255,248,220,0.34),0_8px_24px_-8px_rgba(217,155,38,0.42)] hover:from-gold-300/36 hover:via-gold-400/26 hover:to-gold-500/18 hover:border-gold-200/65 hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,248,220,0.46),0_10px_28px_-6px_rgba(245,185,66,0.52)]',
+    'bg-gradient-to-b from-gold-300/26 via-gold-400/18 to-gold-500/12 backdrop-blur-md text-gold-100 border border-gold-300/45 shadow-[inset_0_1px_0_var(--accent-btn-inset),0_8px_24px_-8px_var(--accent-btn-shadow)] hover:from-gold-300/36 hover:via-gold-400/26 hover:to-gold-500/18 hover:border-gold-200/65 hover:text-white hover:shadow-[inset_0_1px_0_var(--accent-btn-inset-hover),0_10px_28px_-6px_var(--accent-btn-shadow-hover)]',
   gold:
-    'bg-gradient-to-b from-gold-200/34 via-gold-400/24 to-gold-500/16 backdrop-blur-md text-gold-100 border border-gold-200/55 shadow-[inset_0_1px_0_rgba(255,250,230,0.42),0_8px_24px_-8px_rgba(245,185,66,0.48)] hover:from-gold-200/44 hover:via-gold-400/32 hover:to-gold-500/24 hover:border-gold-200/75 hover:text-white',
+    'bg-gradient-to-b from-gold-200/34 via-gold-400/24 to-gold-500/16 backdrop-blur-md text-gold-100 border border-gold-200/55 shadow-[inset_0_1px_0_var(--accent-btn-inset-hover),0_8px_24px_-8px_var(--accent-btn-shadow-hover)] hover:from-gold-200/44 hover:via-gold-400/32 hover:to-gold-500/24 hover:border-gold-200/75 hover:text-white',
   'gold-outline':
     'bg-white/[0.04] backdrop-blur-md text-gold-200 border border-gold-400/38 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] hover:border-gold-300/65 hover:bg-gold-400/12 hover:text-gold-100',
   secondary:

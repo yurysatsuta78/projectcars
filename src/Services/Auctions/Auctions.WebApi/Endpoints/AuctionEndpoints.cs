@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using Auctions.Application.Features.Bidding;
 using Auctions.Application.Features.Lots;
 using Auctions.Application.Features.PostAuction;
 using Auctions.Application.Features.Questions;
 using Auctions.Domain.Repositories;
+using Auctions.Domain.ValueObjects;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Web.Extensions;
 using MediatR;
@@ -164,6 +166,21 @@ public static class AuctionEndpoints
                 requestedStartsAtUtc = parsedStart;
             }
 
+            AuctionCarOptions? parsedOptions = null;
+            if (!string.IsNullOrWhiteSpace(form["options"]))
+            {
+                try
+                {
+                    parsedOptions = JsonSerializer.Deserialize<AuctionCarOptions>(
+                        form["options"].ToString(),
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+                catch
+                {
+                    parsedOptions = new AuctionCarOptions();
+                }
+            }
+
             var galleryFiles = form.Files.GetFiles("images");
             var uploads = galleryFiles.Select(f => f.ToFileUpload()).ToList();
             var vinPlateFormFile = form.Files.GetFile("vinPlateImage");
@@ -196,7 +213,8 @@ public static class AuctionEndpoints
                     DurationHours: durationHours,
                     RequestedStartsAtUtc: requestedStartsAtUtc,
                     Images: uploads,
-                    VinPlateImage: vinPlateUpload);
+                    VinPlateImage: vinPlateUpload,
+                    Options: parsedOptions);
 
                 var result = await sender.Send(command, cancellationToken);
                 return result.ToCreatedHttpResult(id => $"/api/v1/auctions/{id}");
