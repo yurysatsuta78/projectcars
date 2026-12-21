@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CarFront, CheckCircle2, Clock, Flame, Gavel, ShieldCheck } from 'lucide-react';
+import { CarFront, Clock, Flame, Gavel, ShieldCheck } from 'lucide-react';
 import { prefetchRoute } from '@/app/routePrefetch';
 import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { cn } from '@/shared/lib/cn';
@@ -14,9 +14,13 @@ import {
 
 export interface AuctionCardProps {
   lot: AuctionLotSummary;
+  showStatusBadge?: boolean;
 }
 
-export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) {
+export const AuctionCard = memo(function AuctionCard({
+  lot,
+  showStatusBadge = false,
+}: AuctionCardProps) {
   const { currency, formatPrice } = useCurrency();
   const [imageError, setImageError] = useState(false);
 
@@ -56,11 +60,13 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian-950/90 to-transparent" />
 
           <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-            <Badge variant={statusMeta.variant} className="bg-obsidian-950/85">
-              {statusMeta.label}
-            </Badge>
+            {(showStatusBadge || lot.status !== 'Active') && (
+              <Badge variant={statusMeta.variant} className="bg-obsidian-950/85">
+                {statusMeta.label}
+              </Badge>
+            )}
             {!lot.hasReserve ? (
-              <Badge variant="default" className="bg-obsidian-950/85">
+              <Badge variant="gold" className="bg-obsidian-950/85">
                 Без резерва
               </Badge>
             ) : lot.isReserveMet ? (
@@ -85,7 +91,7 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
                 'absolute right-2.5 bottom-2 flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums',
                 lot.status === 'Active' && countdown.isAntiSnipingWindow
                   ? 'border-red-400/50 bg-red-500/90 text-white'
-                  : 'border-white/10 bg-obsidian-950/85 text-gold-300',
+                  : 'border-white/10 bg-obsidian-950/85 text-zinc-200',
               )}
             >
               {lot.status === 'Active' && countdown.isAntiSnipingWindow ? (
@@ -114,7 +120,6 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
             {formatMileage(lot.mileage)}
             {' · '}
             {lot.bidCount > 0 ? `Текущая ставка (${lot.bidCount})` : 'Стартовая цена'}
-            {lot.hasVin && !lot.isVinVerified ? ' · VIN указан' : ''}
           </p>
 
           <div className="mt-2.5">
@@ -136,11 +141,7 @@ export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) 
               <span>{formatRelativeDate(lot.createdAtUtc)}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1 font-semibold text-zinc-300">
-              {lot.isVinVerified ? (
-                <CheckCircle2 className="h-3 w-3 text-gold-400" />
-              ) : (
-                <Gavel className="h-3 w-3 text-gold-400" />
-              )}
+              <Gavel className="h-3 w-3 text-gold-400" />
               {lot.bidCount}
             </span>
           </div>
