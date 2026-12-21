@@ -70,7 +70,6 @@ export function Header() {
                 onMouseEnter={() => prefetchRoute('auctions')}
                 onFocus={() => prefetchRoute('auctions')}
               >
-                <Gavel className="h-3.5 w-3.5 text-gold-400" />
                 Аукцион
               </NavLink>
               {isAuthenticated && (
