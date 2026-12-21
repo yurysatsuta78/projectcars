@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -7,10 +7,9 @@ import {
   Flame,
   Gavel,
   PlusCircle,
-  RotateCcw,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import { DEFAULT_CAR_OPTIONS, type CarOptionKey } from '@/shared/config/carConstants';
 import { useTheme } from '@/shared/config/themeContext';
 import { formatNumber } from '@/shared/lib/formatters';
 import {
@@ -20,15 +19,19 @@ import {
   Checkbox,
   Drawer,
   EmptyState,
-  Input,
   Pagination,
   Select,
   Tabs,
 } from '@/shared/ui';
+import { QuickVehicleSelector } from '@/features/catalog/components/QuickVehicleSelector';
+import { CarFiltersPanel } from '@/features/listings/components/CarFiltersPanel';
+import type { CarSearchCriteria } from '@/features/listings/types/carTypes';
 import { useAuctionLots } from '@/features/auctions/hooks/useAuctionQueries';
 import { useAuctionHub } from '@/features/auctions/hooks/useAuctionHub';
 import { AuctionCard } from '@/features/auctions/components/AuctionCard';
 import type { AuctionFeedTab, AuctionLotsFilter } from '@/features/auctions/types/auctionTypes';
+
+const CAR_OPTION_KEYS = Object.keys(DEFAULT_CAR_OPTIONS) as CarOptionKey[];
 
 const SORT_OPTIONS = [
   { value: 'ending_soon', label: 'Скоро завершатся' },
@@ -41,7 +44,7 @@ const SORT_OPTIONS = [
 export function AuctionsPage() {
   const { themeConfig } = useTheme();
   const [tab, setTab] = useState<AuctionFeedTab>('active');
-  const [search, setSearch] = useState('');
+  const [criteria, setCriteria] = useState<CarSearchCriteria>({});
   const [sortBy, setSortBy] = useState<AuctionLotsFilter['sortBy']>('ending_soon');
   const [noReserveOnly, setNoReserveOnly] = useState(false);
   const [vinVerifiedOnly, setVinVerifiedOnly] = useState(false);
@@ -50,62 +53,99 @@ export function AuctionsPage() {
 
   useAuctionHub({ joinFeed: true });
 
-  const lotsQuery = useAuctionLots({
-    tab,
-    search,
-    sortBy,
-    noReserveOnly: noReserveOnly || undefined,
-    vinVerifiedOnly: vinVerifiedOnly || undefined,
-    page,
-    pageSize: 12,
-  });
+  const handleCriteriaChange = useCallback((patch: Partial<CarSearchCriteria>) => {
+    setCriteria((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setCriteria({});
+    setNoReserveOnly(false);
+    setVinVerifiedOnly(false);
+    setPage(1);
+  }, []);
+
+  const selectedOptions = useMemo(
+    () => CAR_OPTION_KEYS.filter((key) => Boolean(criteria[key])),
+    [criteria],
+  );
+
+  const filter = useMemo<AuctionLotsFilter>(
+    () => ({
+      tab,
+      brandId: criteria.brandId,
+      modelId: criteria.modelId,
+      generationId: criteria.generationId,
+      regionId: criteria.regionId,
+      cityId: criteria.cityId,
+      minYear: criteria.minYear,
+      maxYear: criteria.maxYear,
+      minCurrentPrice: criteria.minPrice,
+      maxCurrentPrice: criteria.maxPrice,
+      maxMileage: criteria.maxMileage,
+      minEngineVolume: criteria.minEngineVolume,
+      maxEngineVolume: criteria.maxEngineVolume,
+      transmissionType: criteria.transmissionType,
+      bodyType: criteria.bodyType,
+      engineType: criteria.engineType,
+      driveTrain: criteria.driveTrain,
+      color: criteria.color,
+      carState: criteria.carState,
+      options: selectedOptions.length > 0 ? selectedOptions : undefined,
+      noReserveOnly: noReserveOnly || undefined,
+      vinVerifiedOnly: vinVerifiedOnly || undefined,
+      search: criteria.searchText,
+      sortBy,
+      page,
+      pageSize: 12,
+    }),
+    [tab, criteria, selectedOptions, noReserveOnly, vinVerifiedOnly, sortBy, page],
+  );
+
+  const lotsQuery = useAuctionLots(filter);
 
   const totalFound = lotsQuery.data?.totalCount ?? 0;
   const lots = lotsQuery.data?.items ?? [];
   const lotsListKey = lots.map((l) => l.id).join(',');
 
-  const activeFiltersCount =
-    (search.trim() ? 1 : 0) + (noReserveOnly ? 1 : 0) + (vinVerifiedOnly ? 1 : 0);
+  const activeFiltersCount = useMemo(() => {
+    const scalarFields = [
+      criteria.brandId,
+      criteria.modelId,
+      criteria.generationId,
+      criteria.regionId,
+      criteria.cityId,
+      criteria.minPrice,
+      criteria.maxPrice,
+      criteria.minYear,
+      criteria.maxYear,
+      criteria.maxMileage,
+      criteria.minEngineVolume,
+      criteria.maxEngineVolume,
+      criteria.transmissionType,
+      criteria.bodyType,
+      criteria.engineType,
+      criteria.driveTrain,
+      criteria.color,
+      criteria.carState,
+      criteria.searchText?.trim() || undefined,
+    ].filter((v) => v !== undefined && v !== '').length;
+
+    return (
+      scalarFields +
+      selectedOptions.length +
+      (noReserveOnly ? 1 : 0) +
+      (vinVerifiedOnly ? 1 : 0)
+    );
+  }, [criteria, selectedOptions, noReserveOnly, vinVerifiedOnly]);
 
   function handleTabChange(nextTab: AuctionFeedTab) {
     setTab(nextTab);
     setPage(1);
   }
 
-  function handleResetFilters() {
-    setSearch('');
-    setNoReserveOnly(false);
-    setVinVerifiedOnly(false);
-    setPage(1);
-  }
-
-  const filtersContent = (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-white">Фильтры</span>
-        {activeFiltersCount > 0 && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gold-400 hover:text-gold-300"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Сбросить
-          </button>
-        )}
-      </div>
-
-      <Input
-        label="Поиск"
-        placeholder="Марка, модель, VIN..."
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(1);
-        }}
-        leftIcon={<Search className="h-4 w-4" />}
-      />
-
+  const auctionSpecificControls = (
+    <>
       <div className="space-y-3 border-t border-white/8 pt-4">
         <span className="block text-xs font-semibold tracking-wide text-zinc-400">Условия торгов</span>
         <Checkbox
@@ -136,7 +176,7 @@ export function AuctionsPage() {
           Премодерация, антиснайпинг +2 мин. и возвратный холд $50 на карте.
         </p>
       </div>
-    </div>
+    </>
   );
 
   return (
@@ -202,10 +242,34 @@ export function AuctionsPage() {
         </section>
       </div>
 
+      {/* Quick brand / model / generation picker matching CatalogPage */}
+      <div className="pb-5 sm:pb-6">
+        <QuickVehicleSelector
+          selectedBrandId={criteria.brandId}
+          selectedModelId={criteria.modelId}
+          selectedGenerationId={criteria.generationId}
+          onSelectBrand={(brandId) =>
+            handleCriteriaChange({ brandId, modelId: undefined, generationId: undefined })
+          }
+          onSelectModel={(modelId) =>
+            handleCriteriaChange({ modelId, generationId: undefined })
+          }
+          onSelectGeneration={(generationId) => handleCriteriaChange({ generationId })}
+        />
+      </div>
+
       {/* 12-column CatalogPage layout: sticky left filters + clean unboxed toolbar & grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
-          <Card className="sticky top-20 p-4">{filtersContent}</Card>
+          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-4 overflow-y-auto overscroll-contain p-4">
+            <CarFiltersPanel
+              criteria={criteria}
+              onChange={handleCriteriaChange}
+              onReset={handleResetFilters}
+              activeCount={activeFiltersCount}
+            />
+            {auctionSpecificControls}
+          </Card>
         </aside>
 
         <section className="space-y-4 lg:col-span-9">
@@ -311,7 +375,15 @@ export function AuctionsPage() {
           </Button>
         }
       >
-        {filtersContent}
+        <div className="space-y-4">
+          <CarFiltersPanel
+            criteria={criteria}
+            onChange={handleCriteriaChange}
+            onReset={handleResetFilters}
+            activeCount={activeFiltersCount}
+          />
+          {auctionSpecificControls}
+        </div>
       </Drawer>
     </div>
   );

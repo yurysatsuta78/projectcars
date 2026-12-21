@@ -82,6 +82,16 @@ public sealed class AuctionLotRepository(AuctionsDbContext dbContext) : IAuction
             query = query.Where(l => l.Generation != null && l.Generation.ModelId == filter.ModelId.Value);
         }
 
+        if (filter.GenerationId.HasValue)
+        {
+            query = query.Where(l => l.GenerationId == filter.GenerationId.Value);
+        }
+
+        if (filter.RegionId.HasValue)
+        {
+            query = query.Where(l => l.City != null && l.City.RegionId == filter.RegionId.Value);
+        }
+
         if (filter.CityId.HasValue)
         {
             query = query.Where(l => l.CityId == filter.CityId.Value);
@@ -97,9 +107,104 @@ public sealed class AuctionLotRepository(AuctionsDbContext dbContext) : IAuction
             query = query.Where(l => l.ProdYear <= filter.MaxYear.Value);
         }
 
+        if (filter.MinCurrentPrice.HasValue)
+        {
+            query = query.Where(l => l.CurrentPrice >= filter.MinCurrentPrice.Value);
+        }
+
         if (filter.MaxCurrentPrice.HasValue)
         {
             query = query.Where(l => l.CurrentPrice <= filter.MaxCurrentPrice.Value);
+        }
+
+        if (filter.MaxMileage.HasValue)
+        {
+            query = query.Where(l => l.Mileage <= filter.MaxMileage.Value);
+        }
+
+        if (filter.MinEngineVolume.HasValue)
+        {
+            query = query.Where(l => l.EngineVolume >= filter.MinEngineVolume.Value);
+        }
+
+        if (filter.MaxEngineVolume.HasValue)
+        {
+            query = query.Where(l => l.EngineVolume <= filter.MaxEngineVolume.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.TransmissionType))
+        {
+            var val = filter.TransmissionType.Trim();
+            query = query.Where(l => l.TransmissionType == val);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.BodyType))
+        {
+            var val = filter.BodyType.Trim();
+            query = query.Where(l => l.BodyType == val);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.EngineType))
+        {
+            var val = filter.EngineType.Trim();
+            query = query.Where(l => l.EngineType == val);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.DriveTrain))
+        {
+            var val = filter.DriveTrain.Trim();
+            query = query.Where(l => l.DriveTrain == val);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Color))
+        {
+            var val = filter.Color.Trim();
+            query = query.Where(l => l.Color == val);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.CarState))
+        {
+            var val = filter.CarState.Trim();
+            query = query.Where(l => l.CarState == val);
+        }
+
+        if (filter.RequiredOptions is { Count: > 0 })
+        {
+            foreach (var opt in filter.RequiredOptions)
+            {
+                query = opt.Trim().ToLowerInvariant() switch
+                {
+                    "towbar" => query.Where(l => l.Options.TowBar),
+                    "roofrails" => query.Where(l => l.Options.RoofRails),
+                    "sunroof" => query.Where(l => l.Options.SunRoof),
+                    "panoramicroof" => query.Where(l => l.Options.PanoramicRoof),
+                    "rainsensor" => query.Where(l => l.Options.RainSensor),
+                    "rearviewcamera" => query.Where(l => l.Options.RearViewCamera),
+                    "parkingsensors" => query.Where(l => l.Options.ParkingSensors),
+                    "blindspotsensor" => query.Where(l => l.Options.BlindSpotSensor),
+                    "heatedseats" => query.Where(l => l.Options.HeatedSeats),
+                    "heatedwindshield" => query.Where(l => l.Options.HeatedWindshield),
+                    "heatedmirrors" => query.Where(l => l.Options.HeatedMirrors),
+                    "heatedsteeringwheel" => query.Where(l => l.Options.HeatedSteeringWheel),
+                    "autonomousheater" => query.Where(l => l.Options.AutonomousHeater),
+                    "climatecontrol" => query.Where(l => l.Options.ClimateControl),
+                    "airconditioner" => query.Where(l => l.Options.AirConditioner),
+                    "cruisecontrol" => query.Where(l => l.Options.CruiseControl),
+                    "steeringwheelmultimedia" => query.Where(l => l.Options.SteeringWheelMultimedia),
+                    "electricseats" => query.Where(l => l.Options.ElectricSeats),
+                    "frontelectrowindows" => query.Where(l => l.Options.FrontElectroWindows),
+                    "rearelectrowindows" => query.Where(l => l.Options.RearElectroWindows),
+                    "airbags" => query.Where(l => l.Options.AirBags),
+                    "istradable" => query.Where(l => l.Options.IsTradable),
+                    "isregistered" => query.Where(l => l.Options.IsRegistered),
+                    "abs" => query.Where(l => l.Options.Abs),
+                    "esp" => query.Where(l => l.Options.Esp),
+                    "asr" => query.Where(l => l.Options.Asr),
+                    "immobilizer" => query.Where(l => l.Options.Immobilizer),
+                    "signaling" => query.Where(l => l.Options.Signaling),
+                    _ => query
+                };
+            }
         }
 
         if (filter.NoReserveOnly == true)
