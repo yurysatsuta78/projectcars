@@ -1,3 +1,5 @@
+using Billing.Application.Abstractions;
+using Billing.Application.Features.Checkout;
 using Billing.Application.Features.Deposits;
 using Billing.Application.Features.Wallet;
 using Billing.Domain.Entities;
@@ -10,20 +12,28 @@ using MediatR;
 
 namespace Billing.Infrastructure.Messaging;
 
+public sealed class MassTransitBillingEventPublisher(IPublishEndpoint publishEndpoint) : IBillingEventPublisher
+{
+    public Task PublishAsync<TMessage>(TMessage message, CancellationToken cancellationToken = default)
+        where TMessage : class =>
+        publishEndpoint.Publish(message, cancellationToken);
+}
+
 public sealed class UserRegisteredConsumer(
-    IWalletRepository walletRepository,
+    IUserBillingProfileRepository profileRepository,
     IUnitOfWork unitOfWork) : IConsumer<UserRegisteredEvent>
 {
     public async Task Consume(ConsumeContext<UserRegisteredEvent> context)
     {
-        var existing = await walletRepository.GetByUserIdAsync(context.Message.UserId, context.CancellationToken);
+        var existing = await profileRepository.GetByUserIdAsync(context.Message.UserId, context.CancellationToken);
         if (existing is not null)
         {
             return;
         }
 
-        var wallet = Wallet.Create(context.Message.UserId, DateTime.UtcNow);
-        await walletRepository.AddAsync(wallet, context.CancellationToken);
+        await profileRepository.AddAsync(
+            UserBillingProfile.Create(context.Message.UserId, DateTime.UtcNow),
+            context.CancellationToken);
         await unitOfWork.SaveChangesAsync(context.CancellationToken);
     }
 }
@@ -38,10 +48,35 @@ public sealed class FreezeDepositRequestedConsumer(
         var role = msg.Role == DepositRole.Seller ? DepositHoldRole.Seller : DepositHoldRole.Buyer;
 
         var result = await sender.Send(
-            new FreezeDepositCommand(msg.LotId, msg.UserId, role, msg.Amount, msg.IdempotencyKey),
+            new CreateOrGetPaymentSessionCommand(
+                msg.CorrelationId,
+                msg.LotId,
+                msg.BidId,
+                msg.UserId,
+                role,
+                msg.Amount,
+                msg.IdempotencyKey),
             context.CancellationToken);
 
-        if (result.IsSuccess)
+        if (result.IsFailure)
+        {
+            await publishEndpoint.Publish(
+                new DepositFreezeFailedEvent(
+                    msg.CorrelationId,
+                    msg.LotId,
+                    msg.BidId,
+                    msg.UserId,
+                    msg.Role,
+                    msg.Amount,
+                    result.Error.Code,
+                    result.Error.Description,
+                    DateTime.UtcNow),
+                context.CancellationToken);
+            return;
+        }
+
+        // If user already has an active card hold on this lot, complete immediately without checkout
+        if (result.Value.AlreadyAuthorized && result.Value.ExistingHoldId.HasValue)
         {
             await publishEndpoint.Publish(
                 new DepositFrozenEvent(
@@ -51,24 +86,11 @@ public sealed class FreezeDepositRequestedConsumer(
                     msg.UserId,
                     msg.Role,
                     result.Value.Amount,
-                    result.Value.HoldId,
-                    result.Value.FrozenAtUtc),
+                    result.Value.ExistingHoldId.Value,
+                    DateTime.UtcNow),
                 context.CancellationToken);
-            return;
         }
-
-        await publishEndpoint.Publish(
-            new DepositFreezeFailedEvent(
-                msg.CorrelationId,
-                msg.LotId,
-                msg.BidId,
-                msg.UserId,
-                msg.Role,
-                msg.Amount,
-                result.Error.Code,
-                result.Error.Description,
-                DateTime.UtcNow),
-            context.CancellationToken);
+        // Otherwise PaymentSession is Pending and awaits user card input on /checkout/:sessionId
     }
 }
 

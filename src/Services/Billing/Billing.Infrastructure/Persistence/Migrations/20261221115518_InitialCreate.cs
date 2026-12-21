@@ -19,10 +19,13 @@ namespace Billing.Infrastructure.Persistence.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     LotId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PaymentSessionId = table.Column<Guid>(type: "uuid", nullable: true),
                     Role = table.Column<int>(type: "integer", nullable: false),
                     Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    Currency = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
                     Status = table.Column<int>(type: "integer", nullable: false),
                     IdempotencyKey = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    CardLast4 = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: true),
                     GatewayReference = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     ResolutionReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -73,23 +76,44 @@ namespace Billing.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "wallets",
+                name: "payment_sessions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CorrelationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LotId = table.Column<Guid>(type: "uuid", nullable: false),
+                    BidId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Role = table.Column<int>(type: "integer", nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    Currency = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                    IdempotencyKey = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    CardLast4 = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: true),
+                    FailureReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    ExpiresAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CompletedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_payment_sessions", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_billing_profiles",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    AvailableBalance = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    FrozenBalance = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    Currency = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
                     AuctionBannedUntilUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     BanReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     CreatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
+                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_wallets", x => x.Id);
+                    table.PrimaryKey("PK_user_billing_profiles", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -151,6 +175,11 @@ namespace Billing.Infrastructure.Persistence.Migrations
                 columns: new[] { "UserId", "LotId", "Role", "Status" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_deposit_holds_UserId_Status",
+                table: "deposit_holds",
+                columns: new[] { "UserId", "Status" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_InboxState_Delivered",
                 table: "InboxState",
                 column: "Delivered");
@@ -183,8 +212,19 @@ namespace Billing.Infrastructure.Persistence.Migrations
                 column: "Created");
 
             migrationBuilder.CreateIndex(
-                name: "IX_wallets_UserId",
-                table: "wallets",
+                name: "IX_payment_sessions_IdempotencyKey",
+                table: "payment_sessions",
+                column: "IdempotencyKey",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_sessions_UserId_LotId_Status",
+                table: "payment_sessions",
+                columns: new[] { "UserId", "LotId", "Status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_user_billing_profiles_UserId",
+                table: "user_billing_profiles",
                 column: "UserId",
                 unique: true);
         }
@@ -199,7 +239,10 @@ namespace Billing.Infrastructure.Persistence.Migrations
                 name: "OutboxMessage");
 
             migrationBuilder.DropTable(
-                name: "wallets");
+                name: "payment_sessions");
+
+            migrationBuilder.DropTable(
+                name: "user_billing_profiles");
 
             migrationBuilder.DropTable(
                 name: "InboxState");

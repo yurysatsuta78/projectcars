@@ -1,150 +1,118 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Gavel, Plus, Receipt, ShieldAlert, Wallet as WalletIcon } from 'lucide-react';
+import { CreditCard, Gavel, Receipt, ShieldAlert } from 'lucide-react';
 import { formatDate, formatNumber } from '@/shared/lib/formatters';
-import { Badge, Button, Card, EmptyState, Input, Pagination, Skeleton, Tabs, useToast } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, Pagination, Skeleton, Tabs } from '@/shared/ui';
 import {
+  useBillingOverview,
   useBillingTransactions,
-  useDemoTopUp,
-  useWallet,
 } from '@/features/billing/hooks/useBillingQueries';
 import { RECEIPT_TYPE_META } from '@/features/billing/types/billingTypes';
 import { useMyAuctionBids, useMyAuctionLots } from '@/features/auctions/hooks/useAuctionQueries';
 import { AuctionCard } from '@/features/auctions/components/AuctionCard';
-import { ApiError } from '@/shared/api/errors';
 
 type SubTab = 'receipts' | 'my-lots' | 'my-bids';
-
-const QUICK_TOPUP_AMOUNTS = [100, 500, 1000] as const;
 
 export function WalletAndAuctionsTab() {
   const [subTab, setSubTab] = useState<SubTab>('receipts');
   const [txPage, setTxPage] = useState(1);
-  const [customAmount, setCustomAmount] = useState('');
-  const toast = useToast();
 
-  const walletQuery = useWallet();
-  const topUpMutation = useDemoTopUp();
+  const overviewQuery = useBillingOverview();
   const transactionsQuery = useBillingTransactions(txPage, 15, subTab === 'receipts');
   const myLotsQuery = useMyAuctionLots(1, subTab === 'my-lots');
   const myBidsQuery = useMyAuctionBids(1, subTab === 'my-bids');
 
-  async function handleTopUp(amount: number) {
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Введите корректную сумму пополнения');
-      return;
-    }
-    try {
-      await topUpMutation.mutateAsync(amount);
-      setCustomAmount('');
-      toast.success(`Кошелёк пополнен на $${formatNumber(amount)}`);
-    } catch (err) {
-      toast.error('Ошибка пополнения', err instanceof ApiError ? err.message : undefined);
-    }
-  }
-
-  const wallet = walletQuery.data;
+  const overview = overviewQuery.data;
 
   return (
     <div className="space-y-6">
       <Card className="border-gold-400/20 p-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-gold-300">
-              <WalletIcon className="h-4 w-4" />
-              Кошелёк аукциона (USD)
+              <CreditCard className="h-4 w-4" />
+              Задатки по банковской карте (USD)
             </div>
-            {walletQuery.isLoading ? (
-              <Skeleton className="h-10 w-56" />
+            {overviewQuery.isLoading ? (
+              <Skeleton className="h-9 w-56" />
             ) : (
               <div className="flex flex-wrap items-baseline gap-6">
                 <div>
-                  <span className="block text-xs text-zinc-400">Доступно</span>
+                  <span className="block text-xs text-zinc-400">Активные холды на картах</span>
                   <span className="text-3xl font-extrabold text-white">
-                    ${formatNumber(wallet?.availableBalance ?? 0)}
+                    ${formatNumber(overview?.totalFrozenAmount ?? 0)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-xs text-zinc-400">Заморожено в задатках</span>
-                  <span className="text-xl font-bold text-ember-300">
-                    ${formatNumber(wallet?.frozenBalance ?? 0)}
+                  <span className="block text-xs text-zinc-400">Активных задатков</span>
+                  <span className="text-xl font-bold text-gold-300">
+                    {overview?.activeHolds.length ?? 0}
                   </span>
                 </div>
               </div>
             )}
             <p className="text-xs text-zinc-400">
-              Гарантийный задаток за участие или выставление лота — фиксированно $50. Возвращается автоматически при отсутствии нарушений.
+              Задаток $50 временно блокируется на вашей карте через платёжный шлюз при подаче заявки или первой ставке. При отсутствии нарушений деньги автоматически возвращаются на ту же карту.
             </p>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {QUICK_TOPUP_AMOUNTS.map((amount) => (
-                <Button
-                  key={amount}
-                  size="sm"
-                  variant="gold-outline"
-                  disabled={topUpMutation.isPending}
-                  onClick={() => void handleTopUp(amount)}
-                  leftIcon={<Plus className="h-3.5 w-3.5" />}
-                >
-                  ${formatNumber(amount)}
-                </Button>
-              ))}
-            </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleTopUp(Number(customAmount));
-              }}
-            >
-              <Input
-                type="number"
-                min={1}
-                max={100000}
-                placeholder="Другая сумма ($)"
-                value={customAmount}
-                onChange={(e) => setCustomAmount(e.target.value)}
-                className="w-44"
-              />
-              <Button type="submit" size="sm" isLoading={topUpMutation.isPending}>
-                Демо-пополнение
-              </Button>
-            </form>
-          </div>
+          <Link to="/auctions/new" className="shrink-0">
+            <Button size="sm" leftIcon={<Gavel className="h-4 w-4" />}>
+              Выставить авто на аукцион
+            </Button>
+          </Link>
         </div>
 
-        {wallet?.isAuctionBanned && wallet.auctionBannedUntilUtc && (
+        {overview && overview.activeHolds.length > 0 && (
+          <div className="mt-5 space-y-2 border-t border-white/10 pt-4">
+            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Текущие холды
+            </span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {overview.activeHolds.map((hold) => (
+                <Link
+                  key={hold.id}
+                  to={`/auctions/${hold.lotId}`}
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-obsidian-950/60 px-4 py-3 text-xs transition-colors hover:border-gold-400/40"
+                >
+                  <div>
+                    <span className="font-semibold text-white">
+                      {hold.role === 'Seller' ? 'Задаток продавца' : 'Задаток участника'}
+                    </span>
+                    <span className="mt-0.5 block text-zinc-400">
+                      {hold.cardLast4 ? `Карта •••• ${hold.cardLast4}` : 'Банковская карта'} · {formatDate(hold.createdAtUtc)}
+                    </span>
+                  </div>
+                  <Badge variant="orange">${formatNumber(hold.amount)}</Badge>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {overview?.isAuctionBanned && overview.auctionBannedUntilUtc && (
           <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-sm text-red-200">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
             <div>
               <p className="font-bold">
-                Участие в аукционах временно ограничено до {formatDate(wallet.auctionBannedUntilUtc)}
+                Участие в аукционах временно ограничено до {formatDate(overview.auctionBannedUntilUtc)}
               </p>
-              {wallet.banReason && <p className="mt-1 text-xs text-red-300/90">{wallet.banReason}</p>}
+              {overview.banReason && <p className="mt-1 text-xs text-red-300/90">{overview.banReason}</p>}
             </div>
           </div>
         )}
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          layoutId="wallet-subtabs"
-          value={subTab}
-          onChange={setSubTab}
-          options={[
-            { value: 'receipts', label: 'История чеков', icon: <Receipt className="h-4 w-4" /> },
-            { value: 'my-lots', label: 'Мои лоты', icon: <Gavel className="h-4 w-4" /> },
-            { value: 'my-bids', label: 'Мои ставки', icon: <AlertTriangle className="h-4 w-4" /> },
-          ]}
-        />
-        <Link to="/auctions/new">
-          <Button size="sm" leftIcon={<Gavel className="h-4 w-4" />}>
-            Выставить авто на аукцион
-          </Button>
-        </Link>
-      </div>
+      <Tabs
+        layoutId="wallet-subtabs"
+        value={subTab}
+        onChange={setSubTab}
+        options={[
+          { value: 'receipts', label: 'История по картам', icon: <Receipt className="h-4 w-4" /> },
+          { value: 'my-lots', label: 'Мои лоты', icon: <Gavel className="h-4 w-4" /> },
+          { value: 'my-bids', label: 'Мои ставки', icon: <CreditCard className="h-4 w-4" /> },
+        ]}
+      />
 
       {subTab === 'receipts' && (
         <Card className="overflow-hidden p-0">
@@ -152,14 +120,13 @@ export function WalletAndAuctionsTab() {
             <div className="space-y-3 p-6">
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
             </div>
           ) : !transactionsQuery.data || transactionsQuery.data.items.length === 0 ? (
             <div className="p-6">
               <EmptyState
                 icon={<Receipt className="h-7 w-7" />}
-                title="Операций пока нет"
-                description="Пополните демо-кошелёк или примите участие в аукционе, чтобы увидеть квитанции."
+                title="Операций по картам пока нет"
+                description="Квитанции о заморозке и возврате задатков появятся здесь после участия в аукционах."
               />
             </div>
           ) : (
@@ -170,9 +137,9 @@ export function WalletAndAuctionsTab() {
                     <tr>
                       <th className="px-4 py-3">Дата</th>
                       <th className="px-4 py-3">Операция</th>
+                      <th className="px-4 py-3">Карта</th>
                       <th className="px-4 py-3">Описание</th>
                       <th className="px-4 py-3 text-right">Сумма</th>
-                      <th className="px-4 py-3 text-right">Баланс после</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/6">
@@ -185,6 +152,9 @@ export function WalletAndAuctionsTab() {
                           </td>
                           <td className="px-4 py-3">
                             <Badge variant={meta.badgeVariant}>{meta.label}</Badge>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-zinc-300">
+                            {tx.cardLast4 ? `•••• ${tx.cardLast4}` : '—'}
                           </td>
                           <td className="px-4 py-3 text-zinc-200">
                             {tx.description}
@@ -199,9 +169,6 @@ export function WalletAndAuctionsTab() {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-white">
                             {meta.sign}${formatNumber(tx.amount)}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-zinc-400">
-                            ${formatNumber(tx.balanceAfterAvailable)} (холд ${formatNumber(tx.balanceAfterFrozen)})
                           </td>
                         </tr>
                       );

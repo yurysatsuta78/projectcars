@@ -1,9 +1,10 @@
 using Billing.Application.Abstractions;
-using Billing.Application.Features.Deposits;
+using Billing.Application.Features.Checkout;
 using Billing.Domain.Entities;
 using Billing.Domain.Enums;
 using Billing.Domain.Repositories;
 using Billing.Infrastructure.Payments;
+using BuildingBlocks.Contracts.Events;
 using BuildingBlocks.Domain;
 using NSubstitute;
 using Xunit;
@@ -13,50 +14,71 @@ namespace ProjectCars.UnitTests;
 public sealed class BillingTests
 {
     [Fact]
-    public void Wallet_TopUp_Freeze_Release_And_Capture_WorkCorrectly()
+    public void PaymentSession_Lifecycle_Authorize_Decline_Cancel()
     {
         var now = DateTime.UtcNow;
-        var wallet = Wallet.Create(Guid.NewGuid(), now);
+        var sessionRes = PaymentSession.Create(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            null,
+            DepositHoldRole.Buyer,
+            DepositHold.FixedDepositAmount,
+            "buyer-deposit:1",
+            now);
 
-        Assert.True(wallet.TopUp(200m, now).IsSuccess);
-        Assert.Equal(200m, wallet.AvailableBalance);
-        Assert.Equal(0m, wallet.FrozenBalance);
+        Assert.True(sessionRes.IsSuccess);
+        var session = sessionRes.Value;
+        Assert.Equal(PaymentSessionStatus.Pending, session.Status);
 
-        Assert.True(wallet.Freeze(DepositHold.FixedDepositAmount, now).IsSuccess);
-        Assert.Equal(150m, wallet.AvailableBalance);
-        Assert.Equal(50m, wallet.FrozenBalance);
+        Assert.True(session.MarkAuthorized("4242", now).IsSuccess);
+        Assert.Equal(PaymentSessionStatus.Authorized, session.Status);
+        Assert.Equal("4242", session.CardLast4);
 
-        Assert.True(wallet.Release(DepositHold.FixedDepositAmount, now).IsSuccess);
-        Assert.Equal(200m, wallet.AvailableBalance);
-        Assert.Equal(0m, wallet.FrozenBalance);
-
-        Assert.True(wallet.Freeze(DepositHold.FixedDepositAmount, now).IsSuccess);
-        Assert.True(wallet.Capture(DepositHold.FixedDepositAmount, now).IsSuccess);
-        Assert.Equal(150m, wallet.AvailableBalance);
-        Assert.Equal(0m, wallet.FrozenBalance);
+        // Cannot transition again once finalized
+        Assert.True(session.MarkCancelled(now).IsFailure);
     }
 
     [Fact]
-    public void Wallet_Freeze_Fails_WhenInsufficientFunds_Or_UserBanned()
+    public async Task DemoPaymentGateway_AuthorizesValidCard_AndDeclinesTestDeclineCard()
     {
-        var now = DateTime.UtcNow;
-        var wallet = Wallet.Create(Guid.NewGuid(), now);
-        wallet.TopUp(25m, now);
+        var gateway = new DemoPaymentGateway();
 
-        var insufficient = wallet.Freeze(DepositHold.FixedDepositAmount, now);
-        Assert.True(insufficient.IsFailure);
-        Assert.Equal("Billing.InsufficientFunds", insufficient.Error.Code);
+        var ok = await gateway.AuthorizeCardHoldAsync(
+            "4242 4242 4242 4242",
+            "12/29",
+            "123",
+            "IVAN IVANOV",
+            50m,
+            "USD",
+            "key-ok");
 
-        wallet.TopUp(100m, now);
-        wallet.SetAuctionBan(now.AddDays(30), "Нарушение правил", now);
+        Assert.True(ok.IsSuccess);
+        Assert.Equal("4242", ok.Value.CardLast4);
 
-        var banned = wallet.Freeze(DepositHold.FixedDepositAmount, now);
-        Assert.True(banned.IsFailure);
-        Assert.Equal("Billing.UserAuctionBanned", banned.Error.Code);
+        var declined = await gateway.AuthorizeCardHoldAsync(
+            DemoPaymentGateway.DeclineTestCard,
+            "12/29",
+            "123",
+            "IVAN IVANOV",
+            50m,
+            "USD",
+            "key-decline");
 
-        // Admin unbans early
-        wallet.SetAuctionBan(null, null, now);
-        Assert.True(wallet.Freeze(DepositHold.FixedDepositAmount, now).IsSuccess);
+        Assert.True(declined.IsFailure);
+        Assert.Equal("Billing.CardDeclined", declined.Error.Code);
+
+        var invalidCvc = await gateway.AuthorizeCardHoldAsync(
+            "4242 4242 4242 4242",
+            "12/29",
+            "12",
+            "IVAN IVANOV",
+            50m,
+            "USD",
+            "key-bad-cvc");
+
+        Assert.True(invalidCvc.IsFailure);
+        Assert.Equal("Billing.InvalidCardData", invalidCvc.Error.Code);
     }
 
     [Fact]
@@ -70,6 +92,8 @@ public sealed class BillingTests
             DepositHold.FixedDepositAmount,
             "key-1",
             "gw-1",
+            "4242",
+            Guid.NewGuid(),
             now);
 
         Assert.True(holdResult.IsSuccess);
@@ -84,47 +108,44 @@ public sealed class BillingTests
     }
 
     [Fact]
-    public async Task FreezeDepositCommand_IsIdempotent_AndWritesReceipt()
+    public async Task ProcessCheckoutWebhook_AuthorizesCard_CreatesHold_WritesReceipt_AndPublishesEvent()
     {
         var userId = Guid.NewGuid();
         var lotId = Guid.NewGuid();
+        var bidId = Guid.NewGuid();
         var now = DateTime.UtcNow;
-        var wallet = Wallet.Create(userId, now);
-        wallet.TopUp(500m, now);
 
-        var walletRepo = Substitute.For<IWalletRepository>();
-        walletRepo.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(wallet);
+        var session = PaymentSession.Create(
+            Guid.NewGuid(),
+            userId,
+            lotId,
+            bidId,
+            DepositHoldRole.Buyer,
+            50m,
+            "buyer-deposit:lot:user",
+            now).Value;
 
-        DepositHold? storedHold = null;
+        var sessionRepo = Substitute.For<IPaymentSessionRepository>();
+        sessionRepo.GetByIdAsync(session.Id, Arg.Any<CancellationToken>()).Returns(session);
+
         var holdRepo = Substitute.For<IDepositHoldRepository>();
-        holdRepo.GetByIdempotencyKeyAsync("idem-1", Arg.Any<CancellationToken>())
-            .Returns(_ => storedHold);
-        holdRepo.When(r => r.AddAsync(Arg.Any<DepositHold>(), Arg.Any<CancellationToken>()))
-            .Do(ci => storedHold = ci.Arg<DepositHold>());
-
-        var uow = Substitute.For<IUnitOfWork>();
         var receiptStore = Substitute.For<IReceiptStore>();
+        var publisher = Substitute.For<IBillingEventPublisher>();
+        var uow = Substitute.For<IUnitOfWork>();
         IPaymentGateway gateway = new DemoPaymentGateway();
 
-        var handler = new FreezeDepositCommandHandler(walletRepo, holdRepo, uow, gateway, receiptStore);
+        var handler = new ProcessCheckoutWebhookCommandHandler(
+            sessionRepo, holdRepo, gateway, receiptStore, publisher, uow);
 
-        var first = await handler.Handle(
-            new FreezeDepositCommand(lotId, userId, DepositHoldRole.Buyer, 50m, "idem-1"),
+        var result = await handler.Handle(
+            new ProcessCheckoutWebhookCommand(session.Id, userId, false, "4242424242424242", "12/29", "777", "PETR PETROV"),
             CancellationToken.None);
 
-        Assert.True(first.IsSuccess);
-        Assert.Equal(450m, wallet.AvailableBalance);
-        Assert.Equal(50m, wallet.FrozenBalance);
-
-        // Second call with same IdempotencyKey must not freeze again
-        var second = await handler.Handle(
-            new FreezeDepositCommand(lotId, userId, DepositHoldRole.Buyer, 50m, "idem-1"),
-            CancellationToken.None);
-
-        Assert.True(second.IsSuccess);
-        Assert.Equal(first.Value.HoldId, second.Value.HoldId);
-        Assert.Equal(450m, wallet.AvailableBalance);
-        Assert.Equal(50m, wallet.FrozenBalance);
-        await receiptStore.Received(1).AppendAsync(Arg.Any<TransactionReceipt>(), Arg.Any<CancellationToken>());
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Authorized", result.Value.Status);
+        Assert.Equal("4242", result.Value.CardLast4);
+        await holdRepo.Received(1).AddAsync(Arg.Any<DepositHold>(), Arg.Any<CancellationToken>());
+        await receiptStore.Received(1).AppendAsync(Arg.Is<TransactionReceipt>(r => r.CardLast4 == "4242" && r.Type == ReceiptType.Freeze), Arg.Any<CancellationToken>());
+        await publisher.Received(1).PublishAsync(Arg.Any<DepositFrozenEvent>(), Arg.Any<CancellationToken>());
     }
 }

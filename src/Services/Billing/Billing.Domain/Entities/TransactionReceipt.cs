@@ -12,7 +12,6 @@ public sealed record TransactionReceipt(
     string Currency,
     string Description,
     string IdempotencyKey,
+    string? CardLast4,
     string? GatewayReference,
-    decimal BalanceAfterAvailable,
-    decimal BalanceAfterFrozen,
     DateTime TimestampUtc);

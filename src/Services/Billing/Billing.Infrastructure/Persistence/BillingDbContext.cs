@@ -8,7 +8,8 @@ namespace Billing.Infrastructure.Persistence;
 public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
     : DbContext(options), IUnitOfWork
 {
-    public DbSet<Wallet> Wallets => Set<Wallet>();
+    public DbSet<UserBillingProfile> UserBillingProfiles => Set<UserBillingProfile>();
+    public DbSet<PaymentSession> PaymentSessions => Set<PaymentSession>();
     public DbSet<DepositHold> DepositHolds => Set<DepositHold>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

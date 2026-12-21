@@ -15,10 +15,13 @@ public sealed class DepositHold
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
     public Guid LotId { get; private set; }
+    public Guid? PaymentSessionId { get; private set; }
     public DepositHoldRole Role { get; private set; }
     public decimal Amount { get; private set; }
+    public string Currency { get; private set; } = "USD";
     public DepositHoldStatus Status { get; private set; }
     public string IdempotencyKey { get; private set; } = string.Empty;
+    public string? CardLast4 { get; private set; }
     public string? GatewayReference { get; private set; }
     public string? ResolutionReason { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
@@ -31,11 +34,13 @@ public sealed class DepositHold
         decimal amount,
         string idempotencyKey,
         string? gatewayReference,
+        string? cardLast4,
+        Guid? paymentSessionId,
         DateTime nowUtc)
     {
         if (amount <= 0m)
         {
-            return BillingErrors.InvalidAmount("Deposit amount must be greater than zero.");
+            return BillingErrors.InvalidAmount("Сумма задатка должна быть больше 0.");
         }
 
         if (string.IsNullOrWhiteSpace(idempotencyKey))
@@ -48,10 +53,13 @@ public sealed class DepositHold
             Id = Guid.NewGuid(),
             UserId = userId,
             LotId = lotId,
+            PaymentSessionId = paymentSessionId,
             Role = role,
             Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero),
+            Currency = "USD",
             Status = DepositHoldStatus.Frozen,
             IdempotencyKey = idempotencyKey.Trim(),
+            CardLast4 = cardLast4,
             GatewayReference = gatewayReference,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc

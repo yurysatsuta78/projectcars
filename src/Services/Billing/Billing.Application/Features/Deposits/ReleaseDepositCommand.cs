@@ -15,7 +15,6 @@ public sealed record ReleaseDepositCommand(
     string IdempotencyKey) : ICommand;
 
 public sealed class ReleaseDepositCommandHandler(
-    IWalletRepository walletRepository,
     IDepositHoldRepository depositHoldRepository,
     IUnitOfWork unitOfWork,
     IPaymentGateway paymentGateway,
@@ -30,13 +29,6 @@ public sealed class ReleaseDepositCommandHandler(
             cancellationToken);
 
         if (hold is null)
-        {
-            // Idempotent no-op if already released/captured
-            return Result.Success();
-        }
-
-        var wallet = await walletRepository.GetByUserIdAsync(request.UserId, cancellationToken);
-        if (wallet is null)
         {
             return Result.Success();
         }
@@ -59,29 +51,23 @@ public sealed class ReleaseDepositCommandHandler(
             return releaseHoldResult.Error;
         }
 
-        var releaseWalletResult = wallet.Release(hold.Amount, nowUtc);
-        if (releaseWalletResult.IsFailure)
-        {
-            return releaseWalletResult.Error;
-        }
-
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var cardSuffix = string.IsNullOrWhiteSpace(hold.CardLast4) ? string.Empty : $" на карту •••• {hold.CardLast4}";
         var receipt = new TransactionReceipt(
             Id: Guid.NewGuid(),
-            UserId: wallet.UserId,
+            UserId: hold.UserId,
             LotId: request.LotId,
             HoldId: hold.Id,
             Type: ReceiptType.Release,
             Amount: hold.Amount,
-            Currency: wallet.Currency,
+            Currency: hold.Currency,
             Description: string.IsNullOrWhiteSpace(request.Reason)
-                ? "Возврат задатка по лоту"
-                : request.Reason,
+                ? $"Возврат задатка{cardSuffix}"
+                : $"{request.Reason}{cardSuffix}",
             IdempotencyKey: request.IdempotencyKey,
+            CardLast4: hold.CardLast4,
             GatewayReference: gatewayResult.Value.GatewayReference,
-            BalanceAfterAvailable: wallet.AvailableBalance,
-            BalanceAfterFrozen: wallet.FrozenBalance,
             TimestampUtc: nowUtc);
 
         await receiptStore.AppendAsync(receipt, cancellationToken);

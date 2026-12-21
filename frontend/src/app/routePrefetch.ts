@@ -33,6 +33,10 @@ export const routeLoaders = {
     import('@/features/auctions/components/CreateAuctionLotPage').then((m) => ({
       default: m.CreateAuctionLotPage,
     })),
+  hostedCheckout: () =>
+    import('@/features/billing/components/HostedCheckoutPage').then((m) => ({
+      default: m.HostedCheckoutPage,
+    })),
 } as const;
 
 export type PrefetchableRoute = keyof typeof routeLoaders;

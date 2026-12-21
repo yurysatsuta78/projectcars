@@ -4,36 +4,33 @@ namespace Billing.Domain.Errors;
 
 public static class BillingErrors
 {
-    public static Error WalletNotFound(Guid userId) =>
-        Error.NotFound("Billing.WalletNotFound", $"Wallet for user '{userId}' was not found.");
-
-    public static Error InvalidAmount(string message = "Amount must be greater than zero.") =>
+    public static Error InvalidAmount(string message = "Сумма должна быть больше 0.") =>
         Error.Validation("Billing.InvalidAmount", message);
-
-    public static Error InsufficientFunds(decimal required, decimal available) =>
-        Error.Conflict(
-            "Billing.InsufficientFunds",
-            $"Insufficient available balance. Required: ${required:F2}, available: ${available:F2}.");
-
-    public static Error InsufficientFrozenFunds(decimal required, decimal frozen) =>
-        Error.Conflict(
-            "Billing.InsufficientFrozenFunds",
-            $"Insufficient frozen balance. Required: ${required:F2}, frozen: ${frozen:F2}.");
 
     public static Error UserAuctionBanned(DateTime bannedUntilUtc) =>
         Error.Forbidden(
             "Billing.UserAuctionBanned",
-            $"User is restricted from participating in auctions until {bannedUntilUtc:yyyy-MM-dd HH:mm} UTC.");
+            $"Участие в аукционах заблокировано до {bannedUntilUtc:dd.MM.yyyy HH:mm} UTC.");
 
-    public static Error DepositHoldNotFound(Guid lotId, Guid userId) =>
-        Error.NotFound(
-            "Billing.DepositHoldNotFound",
-            $"Active deposit hold for user '{userId}' on lot '{lotId}' was not found.");
+    public static Error PaymentSessionNotFound(Guid sessionId) =>
+        Error.NotFound("Billing.PaymentSessionNotFound", $"Платёжная сессия '{sessionId}' не найдена.");
+
+    public static Error PaymentSessionNotPending(string status) =>
+        Error.Conflict("Billing.PaymentSessionClosed", $"Платёжная сессия уже завершена (статус: {status}).");
+
+    public static Error PaymentSessionExpired() =>
+        Error.Conflict("Billing.PaymentSessionExpired", "Время платёжной сессии истекло. Повторите попытку.");
+
+    public static Error InvalidCardData(string reason) =>
+        Error.Validation("Billing.InvalidCardData", reason);
+
+    public static Error CardDeclined(string reason) =>
+        Error.Conflict("Billing.CardDeclined", reason);
 
     public static Error DepositHoldAlreadyResolved(Guid holdId, string status) =>
         Error.Conflict(
             "Billing.DepositHoldAlreadyResolved",
-            $"Deposit hold '{holdId}' is already in terminal status '{status}'.");
+            $"Холд '{holdId}' уже находится в финальном статусе '{status}'.");
 
     public static Error PaymentGatewayFailed(string reason) =>
         Error.Failure("Billing.PaymentGatewayFailed", reason);

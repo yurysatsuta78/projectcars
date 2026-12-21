@@ -83,7 +83,7 @@ export function usePlaceBid(lotId: string) {
     mutationFn: (amount: number) => placeAuctionBid(lotId, amount),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: auctionKeys.detail(lotId) });
-      void queryClient.invalidateQueries({ queryKey: billingKeys.wallet() });
+      void queryClient.invalidateQueries({ queryKey: billingKeys.overview() });
     },
   });
 }

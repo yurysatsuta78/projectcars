@@ -18,6 +18,7 @@ const AdminPage = lazy(routeLoaders.admin);
 const AuctionsPage = lazy(routeLoaders.auctions);
 const AuctionDetailPage = lazy(routeLoaders.auctionDetail);
 const CreateAuctionLotPage = lazy(routeLoaders.createAuction);
+const HostedCheckoutPage = lazy(routeLoaders.hostedCheckout);
 
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;
@@ -55,6 +56,10 @@ export const router = createBrowserRouter([
       {
         path: 'auctions/:id',
         element: withSuspense(<AuctionDetailPage />),
+      },
+      {
+        path: 'checkout/:sessionId',
+        element: <RequireAuth>{withSuspense(<HostedCheckoutPage />)}</RequireAuth>,
       },
       {
         path: 'favourites',

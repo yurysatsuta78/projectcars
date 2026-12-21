@@ -20,6 +20,7 @@ import { VehicleCascadeSelect } from '@/features/catalog/components/VehicleCasca
 import { LocationCascadeSelect } from '@/features/catalog/components/LocationCascadeSelect';
 import { ImageDropzone } from '@/features/listings/components/ImageDropzone';
 import { useCreateAuctionLot } from '@/features/auctions/hooks/useAuctionQueries';
+import { useCreateCheckoutSession } from '@/features/billing/hooks/useBillingQueries';
 
 const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
 
@@ -34,6 +35,7 @@ export function CreateAuctionLotPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const createMutation = useCreateAuctionLot();
+  const createSessionMutation = useCreateCheckoutSession();
 
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
@@ -123,11 +125,14 @@ export function CreateAuctionLotPage() {
 
     try {
       const lotId = await createMutation.mutateAsync(formData);
-      toast.success(
-        'Заявка отправлена!',
-        'Замораживаем задаток $50, после чего лот поступит на модерацию.',
-      );
-      navigate(`/auctions/${lotId}`);
+      const session = await createSessionMutation.mutateAsync({ lotId, role: 2 });
+      if (session.alreadyAuthorized) {
+        toast.success('Заявка отправлена на модерацию!');
+        navigate(`/auctions/${lotId}`);
+      } else {
+        toast.info('Переходим в платёжный шлюз для заморозки задатка $50');
+        navigate(`${session.checkoutUrl}?returnTo=${encodeURIComponent(`/auctions/${lotId}`)}`);
+      }
     } catch (err) {
       toast.error('Не удалось создать заявку', err instanceof ApiError ? err.message : undefined);
     }
@@ -140,14 +145,14 @@ export function CreateAuctionLotPage() {
           Выставить автомобиль на аукцион
         </h1>
         <p className="text-sm text-zinc-400">
-          Заявка проходит премодерацию. Убедитесь, что на вашем кошельке в профиле доступно минимум $50 для гарантийного задатка.
+          Заявка проходит премодерацию. После отправки откроется окно платёжного шлюза для временного холда задатка $50 на банковской карте.
         </p>
       </div>
 
       <Card className="flex items-start gap-3 border-gold-400/25 bg-gold-400/5 p-4 text-sm text-zinc-200">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-gold-400" />
         <p>
-          При подаче заявки с кошелька временно замораживается задаток <strong>$50</strong>. Если модератор отклонит заявку или торги пройдут без нарушений — сумма вернётся автоматически.
+          При подаче заявки на карте временно блокируется задаток <strong>$50</strong>. Если модератор отклонит заявку или торги пройдут без нарушений — сумма автоматически вернётся обратно на карту.
         </p>
       </Card>
 
@@ -277,8 +282,8 @@ export function CreateAuctionLotPage() {
         <Button type="button" variant="ghost" onClick={() => navigate('/auctions')}>
           Отмена
         </Button>
-        <Button type="submit" isLoading={createMutation.isPending} leftIcon={<Gavel className="h-4 w-4" />}>
-          Подать заявку (задаток $50)
+        <Button type="submit" isLoading={createMutation.isPending || createSessionMutation.isPending} leftIcon={<Gavel className="h-4 w-4" />}>
+          Перейти к оплате задатка ($50)
         </Button>
       </div>
     </form>

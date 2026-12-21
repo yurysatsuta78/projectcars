@@ -27,8 +27,10 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString));
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<BillingDbContext>());
-        services.AddScoped<IWalletRepository, WalletRepository>();
+        services.AddScoped<IUserBillingProfileRepository, UserBillingProfileRepository>();
+        services.AddScoped<IPaymentSessionRepository, PaymentSessionRepository>();
         services.AddScoped<IDepositHoldRepository, DepositHoldRepository>();
+        services.AddScoped<IBillingEventPublisher, MassTransitBillingEventPublisher>();
 
         var mongoSection = configuration.GetSection(MongoDbOptions.SectionName);
         services.Configure<MongoDbOptions>(mongoSection);

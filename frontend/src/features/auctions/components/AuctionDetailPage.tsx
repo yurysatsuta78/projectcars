@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import {
 import { Badge, Button, Card, Input, Skeleton, useToast } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { useAuctionLotDetail, usePlaceBid } from '@/features/auctions/hooks/useAuctionQueries';
+import { useCreateCheckoutSession } from '@/features/billing/hooks/useBillingQueries';
 import { useAuctionHub } from '@/features/auctions/hooks/useAuctionHub';
 import { useCountdown } from '@/features/auctions/hooks/useCountdown';
 import { AUCTION_STATUS_META } from '@/features/auctions/types/auctionTypes';
@@ -31,11 +32,13 @@ import { AuctionQuestionsPanel } from '@/features/auctions/components/AuctionQue
 
 export function AuctionDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const toast = useToast();
 
   const lotQuery = useAuctionLotDetail(id);
   const placeBidMutation = usePlaceBid(id ?? '');
+  const createSessionMutation = useCreateCheckoutSession();
   const { connected } = useAuctionHub({ lotId: id });
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -87,7 +90,17 @@ export function AuctionDetailPage() {
       const res = await placeBidMutation.mutateAsync(amount);
       setCustomBid('');
       if (res.status === 'PendingDeposit') {
-        toast.info('Замораживаем задаток $50', res.message ?? undefined);
+        const session = await createSessionMutation.mutateAsync({
+          lotId: lot!.id,
+          bidId: res.bidId,
+          role: 1,
+        });
+        if (!session.alreadyAuthorized && session.checkoutUrl) {
+          toast.info('Переходим в платёжный шлюз для холда задатка $50');
+          navigate(`${session.checkoutUrl}?returnTo=${encodeURIComponent(`/auctions/${lot!.id}`)}`);
+        } else {
+          toast.info('Применяем вашу ставку...');
+        }
       } else {
         toast.success(
           res.antiSnipingTriggered
@@ -326,7 +339,7 @@ export function AuctionDetailPage() {
                   </p>
                 ) : (
                   <p className="text-xs text-zinc-400">
-                    При первой ставке на лот временно замораживается задаток <strong>$50</strong> с вашего кошелька.
+                    При первой ставке на лот откроется окно платёжного шлюза для временного холда <strong>$50</strong> на карте. При проигрыше сумма вернётся обратно на карту.
                   </p>
                 )}
               </div>

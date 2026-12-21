@@ -13,10 +13,18 @@ public enum DepositHoldRole
     Seller = 2
 }
 
+public enum PaymentSessionStatus
+{
+    Pending = 1,
+    Authorized = 2,
+    Declined = 3,
+    Cancelled = 4,
+    Expired = 5
+}
+
 public enum ReceiptType
 {
-    TopUp = 1,
-    Freeze = 2,
-    Release = 3,
-    Capture = 4
+    Freeze = 1,
+    Release = 2,
+    Capture = 3
 }

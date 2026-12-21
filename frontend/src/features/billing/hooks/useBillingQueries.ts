@@ -1,34 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  demoTopUpWallet,
+  createCheckoutSession,
+  fetchBillingOverview,
   fetchBillingTransactions,
-  fetchWallet,
+  fetchCheckoutSession,
+  submitCheckoutWebhook,
 } from '@/features/billing/api/billingApi';
 
 export const billingKeys = {
   all: ['billing'] as const,
-  wallet: () => [...billingKeys.all, 'wallet'] as const,
+  overview: () => [...billingKeys.all, 'overview'] as const,
+  session: (id: string) => [...billingKeys.all, 'session', id] as const,
   transactions: (page: number, pageSize: number) =>
     [...billingKeys.all, 'transactions', page, pageSize] as const,
 };
 
-export function useWallet(enabled = true) {
+export function useBillingOverview(enabled = true) {
   return useQuery({
-    queryKey: billingKeys.wallet(),
-    queryFn: ({ signal }) => fetchWallet(signal),
+    queryKey: billingKeys.overview(),
+    queryFn: ({ signal }) => fetchBillingOverview(signal),
     enabled,
-  });
-}
-
-export function useDemoTopUp() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (amount: number) => demoTopUpWallet(amount),
-    onSuccess: (updatedWallet) => {
-      queryClient.setQueryData(billingKeys.wallet(), updatedWallet);
-      void queryClient.invalidateQueries({ queryKey: billingKeys.all });
-    },
   });
 }
 
@@ -37,5 +28,30 @@ export function useBillingTransactions(page = 1, pageSize = 15, enabled = true) 
     queryKey: billingKeys.transactions(page, pageSize),
     queryFn: ({ signal }) => fetchBillingTransactions(page, pageSize, signal),
     enabled,
+  });
+}
+
+export function useCheckoutSession(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: billingKeys.session(sessionId ?? ''),
+    queryFn: ({ signal }) => fetchCheckoutSession(sessionId!, signal),
+    enabled: Boolean(sessionId),
+  });
+}
+
+export function useCreateCheckoutSession() {
+  return useMutation({
+    mutationFn: (payload: { lotId: string; bidId?: string | null; role: 1 | 2 }) =>
+      createCheckoutSession(payload),
+  });
+}
+
+export function useSubmitCheckoutWebhook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: submitCheckoutWebhook,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: billingKeys.all });
+    },
   });
 }

@@ -5,8 +5,9 @@ using Auctions.Domain.Enums;
 using Auctions.Infrastructure.Locking;
 using Auctions.Infrastructure.Persistence;
 using Auctions.Infrastructure.Persistence.Repositories;
+using Billing.Application.Abstractions;
+using Billing.Application.Features.Checkout;
 using Billing.Application.Features.Deposits;
-using Billing.Application.Features.Wallet;
 using Billing.Domain.Enums;
 using Billing.Infrastructure.Payments;
 using Billing.Infrastructure.Persistence;
@@ -99,7 +100,6 @@ public sealed class AuctionsAndBillingIntegrationTests : IAsyncLifetime
             seedDb.AuctionLots.Add(lot);
             lotId = lot.Id;
 
-            // Pre-seed active deposits so all 6 bidders hit the fast synchronous path simultaneously
             foreach (var bId in bidderIds)
             {
                 seedDb.BidderLotDeposits.Add(new BidderLotDeposit(lotId, bId, Guid.NewGuid(), 50m, now));
@@ -113,7 +113,6 @@ public sealed class AuctionsAndBillingIntegrationTests : IAsyncLifetime
         var publisher = Substitute.For<IAuctionEventPublisher>();
         var notifier = Substitute.For<IAuctionRealtimeNotifier>();
 
-        // Fire 6 concurrent bids for the exact same starting price $20,000
         var tasks = bidderIds.Select(async bidderId =>
         {
             await using var db = new AuctionsDbContext(dbOptions);
@@ -141,7 +140,7 @@ public sealed class AuctionsAndBillingIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Billing_TopUp_Freeze_And_Release_PersistsReceiptsInMongoDb()
+    public async Task Billing_HostedCheckout_CardHold_And_Release_PersistsReceiptsInMongoDb()
     {
         var dbOptions = new DbContextOptionsBuilder<BillingDbContext>()
             .UseNpgsql(_postgres.GetConnectionString())
@@ -157,33 +156,40 @@ public sealed class AuctionsAndBillingIntegrationTests : IAsyncLifetime
             NullLogger<MongoReceiptStore>.Instance);
 
         var gateway = new DemoPaymentGateway();
-        var walletRepo = new WalletRepository(billingDb);
+        var profileRepo = new UserBillingProfileRepository(billingDb);
+        var sessionRepo = new PaymentSessionRepository(billingDb);
         var holdRepo = new DepositHoldRepository(billingDb);
+        var publisher = Substitute.For<IBillingEventPublisher>();
 
         var userId = Guid.NewGuid();
         var lotId = Guid.NewGuid();
 
-        var topUpHandler = new DemoTopUpCommandHandler(walletRepo, billingDb, gateway, receiptStore);
-        var topUp = await topUpHandler.Handle(new DemoTopUpCommand(userId, 500m, "topup-test-1"), CancellationToken.None);
-        Assert.True(topUp.IsSuccess);
-        Assert.Equal(500m, topUp.Value.AvailableBalance);
-
-        var freezeHandler = new FreezeDepositCommandHandler(walletRepo, holdRepo, billingDb, gateway, receiptStore);
-        var freeze = await freezeHandler.Handle(
-            new FreezeDepositCommand(lotId, userId, DepositHoldRole.Buyer, 50m, "freeze-test-1"),
+        var createSession = new CreateOrGetPaymentSessionCommandHandler(profileRepo, holdRepo, sessionRepo, billingDb);
+        var sessionResult = await createSession.Handle(
+            new CreateOrGetPaymentSessionCommand(Guid.NewGuid(), lotId, null, userId, DepositHoldRole.Buyer, 50m, "buyer-deposit:test-1"),
             CancellationToken.None);
-        Assert.True(freeze.IsSuccess);
 
-        var releaseHandler = new ReleaseDepositCommandHandler(walletRepo, holdRepo, billingDb, gateway, receiptStore);
+        Assert.True(sessionResult.IsSuccess);
+        Assert.Equal("Pending", sessionResult.Value.Status);
+
+        var webhookHandler = new ProcessCheckoutWebhookCommandHandler(sessionRepo, holdRepo, gateway, receiptStore, publisher, billingDb);
+        var webhookRes = await webhookHandler.Handle(
+            new ProcessCheckoutWebhookCommand(sessionResult.Value.SessionId, userId, false, "4242424242424242", "12/29", "123", "IVAN"),
+            CancellationToken.None);
+
+        Assert.True(webhookRes.IsSuccess);
+        Assert.Equal("Authorized", webhookRes.Value.Status);
+        Assert.Equal("4242", webhookRes.Value.CardLast4);
+
+        var releaseHandler = new ReleaseDepositCommandHandler(holdRepo, billingDb, gateway, receiptStore);
         var release = await releaseHandler.Handle(
             new ReleaseDepositCommand(lotId, userId, DepositHoldRole.Buyer, "Возврат после торгов", "release-test-1"),
             CancellationToken.None);
         Assert.True(release.IsSuccess);
 
         var (receipts, total) = await receiptStore.GetByUserIdAsync(userId, 1, 10);
-        Assert.Equal(3, total);
-        Assert.Contains(receipts, r => r.Type == ReceiptType.TopUp && r.Amount == 500m);
-        Assert.Contains(receipts, r => r.Type == ReceiptType.Freeze && r.Amount == 50m);
-        Assert.Contains(receipts, r => r.Type == ReceiptType.Release && r.Amount == 50m);
+        Assert.Equal(2, total);
+        Assert.Contains(receipts, r => r.Type == ReceiptType.Freeze && r.Amount == 50m && r.CardLast4 == "4242");
+        Assert.Contains(receipts, r => r.Type == ReceiptType.Release && r.Amount == 50m && r.CardLast4 == "4242");
     }
 }

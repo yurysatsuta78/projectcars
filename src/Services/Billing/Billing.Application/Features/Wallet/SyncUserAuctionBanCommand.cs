@@ -1,3 +1,4 @@
+using Billing.Domain.Entities;
 using Billing.Domain.Repositories;
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain;
@@ -10,20 +11,20 @@ public sealed record SyncUserAuctionBanCommand(
     string? Reason) : ICommand;
 
 public sealed class SyncUserAuctionBanCommandHandler(
-    IWalletRepository walletRepository,
+    IUserBillingProfileRepository profileRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<SyncUserAuctionBanCommand>
 {
     public async Task<Result> Handle(SyncUserAuctionBanCommand request, CancellationToken cancellationToken)
     {
         var nowUtc = DateTime.UtcNow;
-        var wallet = await walletRepository.GetByUserIdAsync(request.UserId, cancellationToken);
-        if (wallet is null)
+        var profile = await profileRepository.GetByUserIdAsync(request.UserId, cancellationToken);
+        if (profile is null)
         {
-            wallet = Domain.Entities.Wallet.Create(request.UserId, nowUtc);
-            await walletRepository.AddAsync(wallet, cancellationToken);
+            profile = UserBillingProfile.Create(request.UserId, nowUtc);
+            await profileRepository.AddAsync(profile, cancellationToken);
         }
 
-        wallet.SetAuctionBan(request.BannedUntilUtc, request.Reason, nowUtc);
+        profile.SetAuctionBan(request.BannedUntilUtc, request.Reason, nowUtc);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

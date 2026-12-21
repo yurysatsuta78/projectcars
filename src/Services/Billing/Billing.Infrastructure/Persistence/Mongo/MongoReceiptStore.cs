@@ -17,6 +17,7 @@ public sealed class MongoDbOptions
     public string CollectionName { get; set; } = "transaction_receipts";
 }
 
+[BsonIgnoreExtraElements]
 internal sealed class TransactionReceiptDocument
 {
     [BsonId]
@@ -33,14 +34,8 @@ internal sealed class TransactionReceiptDocument
     public string Currency { get; set; } = "USD";
     public string Description { get; set; } = string.Empty;
     public string IdempotencyKey { get; set; } = string.Empty;
+    public string? CardLast4 { get; set; }
     public string? GatewayReference { get; set; }
-
-    [BsonRepresentation(BsonType.Decimal128)]
-    public decimal BalanceAfterAvailable { get; set; }
-
-    [BsonRepresentation(BsonType.Decimal128)]
-    public decimal BalanceAfterFrozen { get; set; }
-
     public DateTime TimestampUtc { get; set; }
 }
 
@@ -92,9 +87,8 @@ public sealed class MongoReceiptStore : IReceiptStore
             Currency = receipt.Currency,
             Description = receipt.Description,
             IdempotencyKey = receipt.IdempotencyKey,
+            CardLast4 = receipt.CardLast4,
             GatewayReference = receipt.GatewayReference,
-            BalanceAfterAvailable = receipt.BalanceAfterAvailable,
-            BalanceAfterFrozen = receipt.BalanceAfterFrozen,
             TimestampUtc = receipt.TimestampUtc
         };
 
@@ -132,14 +126,13 @@ public sealed class MongoReceiptStore : IReceiptStore
             UserId: Guid.Parse(d.UserId),
             LotId: string.IsNullOrEmpty(d.LotId) ? null : Guid.Parse(d.LotId),
             HoldId: string.IsNullOrEmpty(d.HoldId) ? null : Guid.Parse(d.HoldId),
-            Type: Enum.TryParse<ReceiptType>(d.Type, out var parsedType) ? parsedType : ReceiptType.TopUp,
+            Type: Enum.TryParse<ReceiptType>(d.Type, out var parsedType) ? parsedType : ReceiptType.Freeze,
             Amount: d.Amount,
             Currency: d.Currency,
             Description: d.Description,
             IdempotencyKey: d.IdempotencyKey,
+            CardLast4: d.CardLast4,
             GatewayReference: d.GatewayReference,
-            BalanceAfterAvailable: d.BalanceAfterAvailable,
-            BalanceAfterFrozen: d.BalanceAfterFrozen,
             TimestampUtc: DateTime.SpecifyKind(d.TimestampUtc, DateTimeKind.Utc))).ToList();
 
         return (items, totalCount);
@@ -147,18 +140,12 @@ public sealed class MongoReceiptStore : IReceiptStore
 
     private async Task EnsureIndexesAsync(CancellationToken cancellationToken)
     {
-        if (_indexesInitialized)
-        {
-            return;
-        }
+        if (_indexesInitialized) return;
 
         await _indexInitLock.WaitAsync(cancellationToken);
         try
         {
-            if (_indexesInitialized)
-            {
-                return;
-            }
+            if (_indexesInitialized) return;
 
             var userTimeIndex = new CreateIndexModel<TransactionReceiptDocument>(
                 Builders<TransactionReceiptDocument>.IndexKeys

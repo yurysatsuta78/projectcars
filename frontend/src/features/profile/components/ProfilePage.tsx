@@ -39,7 +39,7 @@ export function ProfilePage() {
         onChange={setActiveTab}
         options={[
           { value: 'cars', label: 'Мои объявления', icon: <CarFront className="h-4 w-4" /> },
-          { value: 'wallet', label: 'Кошелёк и аукционы', icon: <Wallet className="h-4 w-4" /> },
+          { value: 'wallet', label: 'Аукционы и платежи', icon: <Wallet className="h-4 w-4" /> },
           { value: 'details', label: 'Профиль', icon: <User className="h-4 w-4" /> },
           { value: 'security', label: 'Безопасность', icon: <KeyRound className="h-4 w-4" /> },
         ]}

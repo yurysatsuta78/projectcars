@@ -90,7 +90,7 @@ export function useAuctionHub({ lotId, joinFeed = false }: UseAuctionHubOptions)
         payload.reason,
       );
       void queryClient.invalidateQueries({ queryKey: auctionKeys.detail(payload.lotId) });
-      void queryClient.invalidateQueries({ queryKey: billingKeys.wallet() });
+      void queryClient.invalidateQueries({ queryKey: billingKeys.overview() });
     });
 
     connection.on('LotStatusChanged', (payload: LotStatusChangedNotification) => {
@@ -98,7 +98,7 @@ export function useAuctionHub({ lotId, joinFeed = false }: UseAuctionHubOptions)
       if (joinFeed) {
         void queryClient.invalidateQueries({ queryKey: [...auctionKeys.all, 'list'] });
       }
-      void queryClient.invalidateQueries({ queryKey: billingKeys.wallet() });
+      void queryClient.invalidateQueries({ queryKey: billingKeys.overview() });
     });
 
     connection.on('QuestionUpdated', (question: LotQuestion) => {
