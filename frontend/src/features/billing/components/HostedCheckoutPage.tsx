@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, Lock, ShieldCheck, XCircle } from 'lucide-react';
 import { ApiError } from '@/shared/api/errors';
+import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { formatNumber } from '@/shared/lib/formatters';
 import { Badge, Button, Card, Input, Skeleton, useToast } from '@/shared/ui';
 import {
@@ -24,6 +25,7 @@ export function HostedCheckoutPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { currency, formatPrice } = useCurrency();
   const toast = useToast();
 
   const sessionQuery = useCheckoutSession(sessionId);
@@ -96,7 +98,7 @@ export function HostedCheckoutPage() {
     }
   }
 
-  if (sessionQuery.isLoading) {
+  if (sessionQuery.isPending) {
     return (
       <div className="mx-auto max-w-lg py-10">
         <Skeleton className="h-[460px] w-full rounded-2xl" />
@@ -119,14 +121,16 @@ export function HostedCheckoutPage() {
 
   return (
     <div className="mx-auto max-w-lg py-6">
-      <Card className="overflow-hidden border-gold-400/30 p-0 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 bg-obsidian-950/90 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-400/15 text-gold-300">
+      <Card className="overflow-hidden border-gold-400/20 p-0 shadow-2xl shadow-black/50">
+        <div className="flex items-center justify-between border-b border-white/8 bg-obsidian-950/90 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-gold-400/25 bg-ember-500/15 text-gold-300">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">ProjectCars Pay</p>
+              <p className="text-sm font-extrabold text-white">
+                Project<span className="text-gold-gradient">Cars</span> Pay
+              </p>
               <p className="text-[11px] text-zinc-400">Платёжный шлюз · Предавторизация (холд)</p>
             </div>
           </div>
@@ -137,20 +141,27 @@ export function HostedCheckoutPage() {
         </div>
 
         <div className="space-y-5 p-6">
-          <div className="flex items-baseline justify-between rounded-xl border border-white/10 bg-obsidian-950/60 p-4">
-            <div>
-              <span className="block text-xs text-zinc-400">
-                {session.role === 'Seller'
-                  ? 'Гарантийный задаток продавца'
-                  : 'Гарантийный задаток участника торгов'}
-              </span>
-              <span className="mt-0.5 block text-[11px] text-zinc-500">
-                Сумма временно блокируется на карте и возвращается автоматически
+          <div className="rounded-xl border border-gold-400/20 bg-obsidian-950/80 p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <div>
+                <span className="block text-xs font-semibold text-zinc-200">
+                  {session.role === 'Seller'
+                    ? 'Гарантийный задаток продавца'
+                    : 'Гарантийный задаток участника торгов'}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-zinc-400">
+                  Временная блокировка на карте с автовозвратом
+                </span>
+              </div>
+              <span className="shrink-0 font-mono text-2xl font-extrabold text-gold-400 tabular-nums">
+                {formatPrice(session.amount)}
               </span>
             </div>
-            <span className="text-2xl font-extrabold text-gold-300">
-              ${formatNumber(session.amount)}
-            </span>
+            <div className="mt-2 flex flex-wrap gap-x-4 font-mono text-[11px] text-zinc-500 tabular-nums">
+              {CURRENCY_LIST.filter((c) => c.code !== currency).map((c) => (
+                <span key={c.code}>≈ {formatPrice(session.amount, c.code)}</span>
+              ))}
+            </div>
           </div>
 
           {resultState ? (
@@ -176,9 +187,9 @@ export function HostedCheckoutPage() {
             </div>
           ) : (
             <form onSubmit={(e) => void handleAuthorize(e)} className="space-y-4" noValidate>
-              <div className="rounded-xl border border-white/8 bg-white/[0.02] p-3">
+              <div className="rounded-xl border border-white/8 bg-obsidian-950/60 p-3">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Тестовые карты (для проверки шлюза)
+                  Тестовые карты (эмуляция банка)
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -243,7 +254,7 @@ export function HostedCheckoutPage() {
                 <span>Данные карты не сохраняются в ProjectCars — приложение получает только подтверждение холда от шлюза.</span>
               </div>
 
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="flex flex-col gap-2 pt-1">
                 <Button type="submit" isLoading={webhookMutation.isPending} className="w-full">
                   Заморозить ${formatNumber(session.amount)} на карте
                 </Button>

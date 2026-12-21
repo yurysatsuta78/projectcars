@@ -1,9 +1,11 @@
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { CheckCircle2, Clock, Flame, Gavel, MapPin, ShieldCheck } from 'lucide-react';
-import { formatMileage, formatNumber } from '@/shared/lib/formatters';
+import { CarFront, CheckCircle2, Clock, Flame, Gavel, ShieldCheck } from 'lucide-react';
+import { prefetchRoute } from '@/app/routePrefetch';
+import { CURRENCY_LIST, useCurrency } from '@/shared/config/currency';
 import { cn } from '@/shared/lib/cn';
-import { Badge } from '@/shared/ui';
+import { formatMileage, formatRelativeDate } from '@/shared/lib/formatters';
+import { Badge, Card } from '@/shared/ui';
 import { useCountdown } from '@/features/auctions/hooks/useCountdown';
 import {
   AUCTION_STATUS_META,
@@ -14,46 +16,63 @@ export interface AuctionCardProps {
   lot: AuctionLotSummary;
 }
 
-export function AuctionCard({ lot }: AuctionCardProps) {
+export const AuctionCard = memo(function AuctionCard({ lot }: AuctionCardProps) {
+  const { currency, formatPrice } = useCurrency();
+  const [imageError, setImageError] = useState(false);
+
   const isScheduled = lot.status === 'Scheduled';
   const targetIso = isScheduled ? lot.startsAtUtc : lot.endsAtUtc;
   const countdown = useCountdown(targetIso);
   const statusMeta = AUCTION_STATUS_META[lot.status];
+  const secondaryCurrencies = CURRENCY_LIST.filter((c) => c.code !== currency);
+
+  const displayTitle = [lot.brandName, lot.modelName].filter(Boolean).join(' ') || lot.title;
 
   return (
-    <motion.div
-      layout
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.18 }}
-      className="group overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900/90 transition-colors hover:border-gold-400/40"
+    <Link
+      to={`/auctions/${lot.id}`}
+      onMouseEnter={() => prefetchRoute('auctionDetail')}
+      onFocus={() => prefetchRoute('auctionDetail')}
+      className="group block h-full"
     >
-      <Link to={`/auctions/${lot.id}`} className="block">
-        <div className="relative aspect-[16/10] overflow-hidden bg-obsidian-950">
-          {lot.mainImageUrl ? (
+      <Card interactive className="flex h-full flex-col overflow-hidden">
+        <div className="relative isolate aspect-[16/10] w-full shrink-0 overflow-hidden bg-obsidian-950">
+          {lot.mainImageUrl && !imageError ? (
             <img
               src={lot.mainImageUrl}
-              alt={lot.title}
+              alt={`${displayTitle} ${lot.prodYear}`}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              decoding="async"
+              onError={() => setImageError(true)}
+              className="block h-full w-full transform-gpu object-cover will-change-transform [backface-visibility:hidden] transition-transform duration-300 ease-out group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-zinc-600">
-              <Gavel className="h-10 w-10" />
+            <div className="flex h-full min-h-[160px] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-obsidian-900 to-obsidian-950 text-zinc-600">
+              <CarFront className="h-10 w-10 text-zinc-700" />
+              <span className="text-xs font-medium">Нет фото</span>
             </div>
           )}
 
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian-950/90 to-transparent" />
+
+          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+            <Badge variant={statusMeta.variant} className="bg-obsidian-950/85">
+              {statusMeta.label}
+            </Badge>
             {!lot.hasReserve ? (
-              <Badge variant="gold">Без резерва</Badge>
+              <Badge variant="gold" className="bg-obsidian-950/85">
+                Без резерва
+              </Badge>
             ) : lot.isReserveMet ? (
-              <Badge variant="success">Резерв достигнут</Badge>
+              <Badge variant="success" className="bg-obsidian-950/85">
+                Резерв достигнут
+              </Badge>
             ) : null}
           </div>
 
           {lot.isVinVerified && (
-            <div className="absolute top-3 right-3">
-              <Badge variant="success">
+            <div className="absolute top-2.5 right-2.5">
+              <Badge variant="success" className="bg-obsidian-950/85">
                 <ShieldCheck className="h-3 w-3" />
                 VIN
               </Badge>
@@ -63,71 +82,70 @@ export function AuctionCard({ lot }: AuctionCardProps) {
           {(lot.status === 'Active' || isScheduled) && (
             <div
               className={cn(
-                'absolute right-3 bottom-3 flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-xs font-bold backdrop-blur-md',
+                'absolute right-2.5 bottom-2 flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums',
                 lot.status === 'Active' && countdown.isAntiSnipingWindow
-                  ? 'bg-red-500/90 text-white'
-                  : 'bg-black/75 text-gold-300',
+                  ? 'border-red-400/50 bg-red-500/90 text-white'
+                  : 'border-white/10 bg-obsidian-950/85 text-gold-300',
               )}
             >
               {lot.status === 'Active' && countdown.isAntiSnipingWindow ? (
-                <Flame className="h-3.5 w-3.5" />
+                <Flame className="h-3 w-3" />
               ) : (
-                <Clock className="h-3.5 w-3.5" />
+                <Clock className="h-3 w-3 text-gold-400" />
               )}
               <span>
-                {isScheduled ? 'Старт через ' : ''}
+                {isScheduled ? 'Старт: ' : ''}
                 {countdown.formatted}
               </span>
             </div>
           )}
         </div>
 
-        <div className="space-y-3 p-4">
-          <div>
-            <h3 className="truncate text-base font-extrabold text-white group-hover:text-gold-300">
-              {lot.title}
-            </h3>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-              <span>{lot.prodYear} г.</span>
-              <span>·</span>
-              <span>{formatMileage(lot.mileage)}</span>
-              {lot.cityName && (
-                <>
-                  <span>·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3" />
-                    {lot.cityName}
-                  </span>
-                </>
-              )}
-            </div>
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="line-clamp-1 text-[15px] font-bold text-white transition-colors group-hover:text-gold-300">
+            <span>{lot.prodYear}</span>{' '}
+            <span>{displayTitle}</span>
+            {lot.generationName && (
+              <span className="font-semibold text-zinc-300"> ({lot.generationName})</span>
+            )}
+          </h3>
+
+          <p className="mt-1 line-clamp-1 text-xs text-zinc-400">
+            {formatMileage(lot.mileage)}
+            {' · '}
+            {lot.bidCount > 0 ? `Текущая ставка (${lot.bidCount})` : 'Стартовая цена'}
+            {lot.hasVin && !lot.isVinVerified ? ' · VIN указан' : ''}
+          </p>
+
+          <div className="mt-2.5">
+            <p className="text-lg font-extrabold tracking-tight text-gold-400 tabular-nums">
+              {formatPrice(lot.currentPrice)}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-zinc-400 tabular-nums">
+              ≈{' '}
+              {secondaryCurrencies
+                .map((item) => formatPrice(lot.currentPrice, item.code))
+                .join(' / ')}
+            </p>
           </div>
 
-          <div className="flex items-end justify-between border-t border-white/8 pt-3">
-            <div>
-              <span className="block text-[11px] text-zinc-400">
-                {lot.bidCount > 0 ? 'Текущая ставка' : 'Стартовая цена'}
-              </span>
-              <span className="text-xl font-extrabold text-gold-300">
-                ${formatNumber(lot.currentPrice)}
-              </span>
-            </div>
-
-            <div className="text-right">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300">
-                <Gavel className="h-3.5 w-3.5 text-ember-400" />
-                {lot.bidCount} {lot.bidCount === 1 ? 'ставка' : 'ставок'}
-              </span>
-              {lot.hasVin && !lot.isVinVerified && (
-                <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-zinc-500">
-                  <CheckCircle2 className="h-3 w-3" />
-                  VIN указан
-                </span>
+          <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-[11px] text-zinc-400">
+            <span className="truncate">
+              <span className="font-medium text-zinc-300">{lot.cityName || 'Город не указан'}</span>
+              {' · '}
+              <span>{formatRelativeDate(lot.createdAtUtc)}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 font-semibold text-zinc-300">
+              {lot.isVinVerified ? (
+                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Gavel className="h-3 w-3 text-gold-400" />
               )}
-            </div>
+              {lot.bidCount}
+            </span>
           </div>
         </div>
-      </Link>
-    </motion.div>
+      </Card>
+    </Link>
   );
-}
+});
