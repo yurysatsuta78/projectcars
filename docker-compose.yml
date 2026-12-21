@@ -313,75 +313,7 @@ services:
       retries: 5
       start_period: 5s
     depends_on:
-      billing-api:
-    build:
-      context: .
-      dockerfile: src/Services/Billing/Billing.WebApi/Dockerfile
-    container_name: projectcars-billing-api
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=billing_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      MongoDb__ConnectionString: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
-      MongoDb__DatabaseName: billing_receipts
-      JwtOptions__SecretKey: ${JWT_SECRET_KEY}
-      JwtOptions__Issuer: ${JWT_ISSUER}
-      JwtOptions__Audience: ${JWT_AUDIENCE}
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Username: ${RABBITMQ_USER}
-      RabbitMq__Password: ${RABBITMQ_PASSWORD}
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mongodb:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-
-  auctions-api:
-    build:
-      context: .
-      dockerfile: src/Services/Auctions/Auctions.WebApi/Dockerfile
-    container_name: projectcars-auctions-api
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=auctions_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      ConnectionStrings__Redis: redis:6379
-      JwtOptions__SecretKey: ${JWT_SECRET_KEY}
-      JwtOptions__Issuer: ${JWT_ISSUER}
-      JwtOptions__Audience: ${JWT_AUDIENCE}
-      Minio__Endpoint: http://minio:9000
-      Minio__PublicUrl: ${MINIO_PUBLIC_URL}
-      Minio__AccessKey: ${MINIO_ROOT_USER}
-      Minio__SecretKey: ${MINIO_ROOT_PASSWORD}
-      Minio__BucketName: ${MINIO_BUCKET}
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Username: ${RABBITMQ_USER}
-      RabbitMq__Password: ${RABBITMQ_PASSWORD}
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
-
-  api-gateway:
+      api-gateway:
         condition: service_healthy
 
 volumes:
