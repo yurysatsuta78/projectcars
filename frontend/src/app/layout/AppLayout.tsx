@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { Footer } from '@/app/layout/Footer';
 import { Header } from '@/app/layout/Header';
 import { ScrollToTopButton } from '@/app/layout/ScrollToTopButton';
@@ -13,6 +13,7 @@ export function AppLayout() {
       </main>
       <Footer />
       <ScrollToTopButton />
+      <ScrollRestoration />
     </div>
   );
 }
