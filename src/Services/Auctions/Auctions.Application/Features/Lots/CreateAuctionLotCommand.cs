@@ -83,7 +83,12 @@ public sealed class CreateAuctionLotCommandHandler(
         var nowUtc = DateTime.UtcNow;
 
         var seller = await referenceRepository.GetUserAsync(request.SellerId, cancellationToken);
-        if (seller is not null && seller.IsAuctionBanned(nowUtc))
+        if (seller is null)
+        {
+            seller = new UserReplica(request.SellerId, "Участник", string.Empty, string.Empty);
+            await referenceRepository.UpsertUserAsync(seller, cancellationToken);
+        }
+        else if (seller.IsAuctionBanned(nowUtc))
         {
             return AuctionErrors.UserAuctionBanned(seller.AuctionBannedUntilUtc!.Value);
         }

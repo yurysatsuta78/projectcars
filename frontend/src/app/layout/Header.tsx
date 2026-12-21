@@ -60,7 +60,7 @@ export function Header() {
               </div>
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Основная навигация">
+            <nav className="hidden items-center gap-1 whitespace-nowrap md:flex" aria-label="Основная навигация">
               <NavLink to="/" end className={navLinkClass}>
                 Каталог
               </NavLink>
@@ -96,8 +96,10 @@ export function Header() {
             </nav>
           </div>
 
-          <div className="hidden shrink-0 items-center gap-2 lg:gap-2.5 md:flex">
-            <ThemeSwitcher />
+          <div className="hidden shrink-0 items-center gap-2 md:flex">
+            <div className="hidden xl:block">
+              <ThemeSwitcher />
+            </div>
             <CurrencySwitcher />
 
             <Link
@@ -106,7 +108,8 @@ export function Header() {
               onFocus={() => prefetchRoute('createCar')}
             >
               <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
-                Подать объявление
+                <span className="hidden xl:inline">Подать объявление</span>
+                <span className="xl:hidden">Подать</span>
               </Button>
             </Link>
 

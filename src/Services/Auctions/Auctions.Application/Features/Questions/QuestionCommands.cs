@@ -1,5 +1,6 @@
 using Auctions.Application.Abstractions;
 using Auctions.Application.DTOs;
+using Auctions.Domain.Entities;
 using Auctions.Domain.Enums;
 using Auctions.Domain.Errors;
 using Auctions.Domain.Repositories;
@@ -48,12 +49,18 @@ public sealed class AskQuestionCommandHandler(
             return Error.Validation("Auctions.SellerCannotAsk", "Продавец не может задавать вопросы сам себе.");
         }
 
+        var author = await referenceRepository.GetUserAsync(request.AuthorId, cancellationToken);
+        if (author is null)
+        {
+            author = new UserReplica(request.AuthorId, "Участник", string.Empty, string.Empty);
+            await referenceRepository.UpsertUserAsync(author, cancellationToken);
+        }
+
         var nowUtc = DateTime.UtcNow;
         var question = lot.AddQuestion(request.AuthorId, request.QuestionText, nowUtc);
         await lotRepository.AddQuestionAsync(question, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var author = await referenceRepository.GetUserAsync(request.AuthorId, cancellationToken);
         var dto = new LotQuestionDto(
             question.Id,
             question.AuthorId,

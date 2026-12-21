@@ -300,6 +300,7 @@ export function AuctionDetailPage() {
                 </div>
 
                 <form
+                  noValidate
                   className="flex gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();

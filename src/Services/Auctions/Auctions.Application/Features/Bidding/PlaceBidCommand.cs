@@ -56,6 +56,11 @@ public sealed class PlaceBidCommandHandler(
 
         var nowUtc = DateTime.UtcNow;
         var bidder = await referenceRepository.GetUserAsync(request.BidderId, cancellationToken);
+        if (bidder is null)
+        {
+            bidder = new UserReplica(request.BidderId, "Участник", string.Empty, string.Empty);
+            await referenceRepository.UpsertUserAsync(bidder, cancellationToken);
+        }
         var hasDeposit = await depositRepository.HasActiveDepositAsync(lot.Id, request.BidderId, cancellationToken);
 
         if (hasDeposit)
