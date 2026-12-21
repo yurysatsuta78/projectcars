@@ -46,7 +46,7 @@ public static class DependencyInjection
 
         services.AddMassTransit(cfg =>
         {
-            cfg.SetKebabCaseEndpointNameFormatter();
+            cfg.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("billing", includeNamespace: false));
             cfg.AddConsumers(typeof(UserRegisteredConsumer).Assembly);
             cfg.AddEntityFrameworkOutbox<BillingDbContext>(o =>
             {

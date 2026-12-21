@@ -52,7 +52,7 @@ public static class DependencyInjection
 
         services.AddMassTransit(cfg =>
         {
-            cfg.SetKebabCaseEndpointNameFormatter();
+            cfg.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("auctions", includeNamespace: false));
             cfg.AddConsumers(typeof(DepositFrozenConsumer).Assembly);
             cfg.AddEntityFrameworkOutbox<AuctionsDbContext>(o =>
             {

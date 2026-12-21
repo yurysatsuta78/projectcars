@@ -48,7 +48,7 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 border-b border-white/8 bg-obsidian-950/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-7">
+          <div className="flex min-w-0 items-center gap-4 lg:gap-5">
             <Link to="/" className="group flex shrink-0 items-center transition-opacity hover:opacity-90">
               <div className="leading-none">
                 <span className="text-[15px] font-extrabold tracking-tight text-white sm:text-[17px]">
@@ -60,7 +60,7 @@ export function Header() {
               </div>
             </Link>
 
-            <nav className="hidden items-center gap-2 md:flex" aria-label="Основная навигация">
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Основная навигация">
               <NavLink to="/" end className={navLinkClass}>
                 Каталог
               </NavLink>
@@ -96,7 +96,7 @@ export function Header() {
             </nav>
           </div>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 lg:gap-2.5 md:flex">
             <ThemeSwitcher />
             <CurrencySwitcher />
 
