@@ -32,6 +32,27 @@ import { AuctionCard } from '@/features/auctions/components/AuctionCard';
 import type { AuctionFeedTab, AuctionLotsFilter } from '@/features/auctions/types/auctionTypes';
 
 const CAR_OPTION_KEYS = Object.keys(DEFAULT_CAR_OPTIONS) as CarOptionKey[];
+const BRAND_SCROLL_DURATION_MS = 240;
+
+function smoothScrollToTop(durationMs = BRAND_SCROLL_DURATION_MS) {
+  const startY = window.scrollY;
+  if (startY <= 0) return;
+
+  const startTime = performance.now();
+
+  function step(now: number) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / durationMs, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const nextY = Math.round(startY * (1 - eased));
+    window.scrollTo({ top: nextY, behavior: 'instant' });
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    }
+  }
+
+  window.requestAnimationFrame(step);
+}
 
 const SORT_OPTIONS = [
   { value: 'ending_soon', label: 'Скоро завершатся' },
@@ -103,8 +124,10 @@ export function AuctionsPage() {
   );
 
   const lotsQuery = useAuctionLots(filter);
+  const totalLotsQuery = useAuctionLots({ tab: 'all', page: 1, pageSize: 1 });
 
   const totalFound = lotsQuery.data?.totalCount ?? 0;
+  const totalAllLots = totalLotsQuery.data?.totalCount;
   const lots = lotsQuery.data?.items ?? [];
   const lotsListKey = lots.map((l) => l.id).join(',');
 
@@ -146,75 +169,93 @@ export function AuctionsPage() {
 
   return (
     <div className="[overflow-anchor:none]">
-      {/* Hero matching CatalogHero 1:1 — nothing overlaps the car photo */}
-      <div className="pb-3 sm:pb-4">
-        <section className="surface-card relative overflow-hidden rounded-2xl shadow-2xl shadow-black/40">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#10131c]">
-            <div
-              className="absolute inset-0 opacity-25 md:inset-y-0 md:right-0 md:left-auto md:w-[58%] md:opacity-95"
-              style={{
-                WebkitMaskImage:
-                  'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 52%, black 90%, rgba(0,0,0,0.65) 100%)',
-                maskImage:
-                  'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 52%, black 90%, rgba(0,0,0,0.65) 100%)',
-              }}
-            >
-              <AnimatePresence mode="sync" initial={false}>
-                <motion.img
-                  key={themeConfig.id}
-                  src={themeConfig.heroImage}
-                  alt=""
-                  aria-hidden="true"
-                  initial={{ opacity: 0, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: 'easeInOut' }}
-                  className="absolute inset-0 h-full w-full object-cover object-[65%_58%]"
-                />
-              </AnimatePresence>
-            </div>
-            <div
-              className="absolute inset-0 md:hidden"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(16,19,28,0.72) 0%, rgba(16,19,28,0.88) 65%, rgba(16,19,28,0.98) 100%)',
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(16,19,28,0.3) 0%, transparent 18%, transparent 80%, rgba(16,19,28,0.65) 100%)',
-              }}
-            />
-          </div>
+      {/* Hero matching CatalogHero 1:1 — collapses when any filter/brand is selected */}
+      <AnimatePresence initial={false}>
+        {activeFiltersCount === 0 && (
+          <motion.div
+            key="auctions-hero"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="pb-3 sm:pb-4">
+              <section className="surface-card relative overflow-hidden rounded-2xl shadow-2xl shadow-black/40">
+                <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#10131c]">
+                  <div
+                    className="absolute inset-0 opacity-25 md:inset-y-0 md:right-0 md:left-auto md:w-[58%] md:opacity-95"
+                    style={{
+                      WebkitMaskImage:
+                        'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 52%, black 90%, rgba(0,0,0,0.65) 100%)',
+                      maskImage:
+                        'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 52%, black 90%, rgba(0,0,0,0.65) 100%)',
+                    }}
+                  >
+                    <AnimatePresence mode="sync" initial={false}>
+                      <motion.img
+                        key={themeConfig.id}
+                        src={themeConfig.heroImage}
+                        alt=""
+                        aria-hidden="true"
+                        initial={{ opacity: 0, scale: 1.03 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.45, ease: 'easeInOut' }}
+                        className="absolute inset-0 h-full w-full object-cover object-[65%_58%]"
+                      />
+                    </AnimatePresence>
+                  </div>
+                  <div
+                    className="absolute inset-0 md:hidden"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(16,19,28,0.72) 0%, rgba(16,19,28,0.88) 65%, rgba(16,19,28,0.98) 100%)',
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(16,19,28,0.3) 0%, transparent 18%, transparent 80%, rgba(16,19,28,0.65) 100%)',
+                    }}
+                  />
+                </div>
 
-          <div className="relative z-10 flex min-h-[136px] flex-col justify-center gap-1.5 px-4 py-3.5 sm:min-h-[172px] sm:gap-2.5 sm:px-7 sm:py-5 lg:min-h-[204px] lg:max-w-[54%] lg:py-6">
-            <div className="hidden w-fit items-center gap-2 rounded-full border border-white/10 bg-obsidian-950/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
-              <span>{formatNumber(totalFound)} лотов в разделе</span>
-            </div>
+                <div className="relative z-10 flex min-h-[136px] flex-col justify-center gap-1.5 px-4 py-3.5 sm:min-h-[172px] sm:gap-2.5 sm:px-7 sm:py-5 lg:min-h-[204px] lg:max-w-[54%] lg:py-6">
+                  {totalAllLots !== undefined && (
+                    <div className="hidden w-fit items-center gap-2 rounded-full border border-white/10 bg-obsidian-950/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 sm:inline-flex">
+                      <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+                      <span>{formatNumber(totalAllLots)} лотов на аукционе</span>
+                    </div>
+                  )}
 
-            <div className="space-y-1 sm:space-y-1.5">
-              <h1 className="text-xl leading-snug font-extrabold tracking-tight text-white sm:text-2xl lg:text-[30px] lg:leading-[1.15]">
-                Автоаукцион <span className="text-gold-gradient">в реальном времени</span>
-              </h1>
-              <p className="max-w-md text-xs leading-relaxed text-zinc-400 sm:text-[13px]">
-                Прозрачные торги с антиснайпингом, проверкой VIN и пересчётом ставок в USD, BYN и RUB.
-              </p>
+                  <div className="space-y-1 sm:space-y-1.5">
+                    <h1 className="text-xl leading-snug font-extrabold tracking-tight text-white sm:text-2xl lg:text-[30px] lg:leading-[1.15]">
+                      Автоаукцион <span className="text-gold-gradient">в реальном времени</span>
+                    </h1>
+                    <p className="max-w-md text-xs leading-relaxed text-zinc-400 sm:text-[13px]">
+                      Прозрачные торги с антиснайпингом, проверкой VIN и пересчётом ставок в USD, BYN и RUB.
+                    </p>
+                  </div>
+                </div>
+              </section>
             </div>
-          </div>
-        </section>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Quick brand / model / generation picker matching CatalogPage */}
       <QuickVehicleSelector
         selectedBrandId={criteria.brandId}
         selectedModelId={criteria.modelId}
         selectedGenerationId={criteria.generationId}
-        onSelectBrand={(brandId) =>
-          handleCriteriaChange({ brandId, modelId: undefined, generationId: undefined })
-        }
+        onSelectBrand={(brandId) => {
+          handleCriteriaChange({ brandId, modelId: undefined, generationId: undefined });
+          if (brandId) {
+            smoothScrollToTop();
+          }
+        }}
         onSelectModel={(modelId) =>
           handleCriteriaChange({ modelId, generationId: undefined })
         }
