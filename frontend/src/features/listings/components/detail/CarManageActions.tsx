@@ -35,7 +35,7 @@ export function CarManageActions({ carId, status }: CarManageActionsProps) {
               className="w-full justify-start"
               leftIcon={<Edit3 className="h-4 w-4 text-gold-400" />}
             >
-              Редактировать и фото
+              Редактировать
             </Button>
           </Link>
 

@@ -201,7 +201,7 @@ export function QuickChipSection({
                       whileTap={{ scale: 0.97 }}
                       transition={{ duration: 0.16, ease: EXPAND_EASE }}
                       onClick={() => setIsExpanded(true)}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-white/15 bg-obsidian-950/40 px-3 py-1 text-[11px] font-semibold text-zinc-400 transition-colors hover:border-ember-400/50 hover:bg-obsidian-850/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-obsidian-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors duration-150 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/70 sm:px-3.5 sm:text-xs"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {expandLabel}
