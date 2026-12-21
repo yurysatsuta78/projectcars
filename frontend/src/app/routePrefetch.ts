@@ -23,6 +23,16 @@ export const routeLoaders = {
     import('@/features/profile/components/ProfilePage').then((m) => ({ default: m.ProfilePage })),
   admin: () =>
     import('@/features/admin/components/AdminPage').then((m) => ({ default: m.AdminPage })),
+  auctions: () =>
+    import('@/features/auctions/components/AuctionsPage').then((m) => ({ default: m.AuctionsPage })),
+  auctionDetail: () =>
+    import('@/features/auctions/components/AuctionDetailPage').then((m) => ({
+      default: m.AuctionDetailPage,
+    })),
+  createAuction: () =>
+    import('@/features/auctions/components/CreateAuctionLotPage').then((m) => ({
+      default: m.CreateAuctionLotPage,
+    })),
 } as const;
 
 export type PrefetchableRoute = keyof typeof routeLoaders;

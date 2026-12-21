@@ -15,6 +15,9 @@ const EditCarPage = lazy(routeLoaders.editCar);
 const FavouritesPage = lazy(routeLoaders.favourites);
 const ProfilePage = lazy(routeLoaders.profile);
 const AdminPage = lazy(routeLoaders.admin);
+const AuctionsPage = lazy(routeLoaders.auctions);
+const AuctionDetailPage = lazy(routeLoaders.auctionDetail);
+const CreateAuctionLotPage = lazy(routeLoaders.createAuction);
 
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;
@@ -40,6 +43,18 @@ export const router = createBrowserRouter([
       {
         path: 'cars/:id/edit',
         element: <RequireAuth>{withSuspense(<EditCarPage />)}</RequireAuth>,
+      },
+      {
+        path: 'auctions',
+        element: withSuspense(<AuctionsPage />),
+      },
+      {
+        path: 'auctions/new',
+        element: <RequireAuth>{withSuspense(<CreateAuctionLotPage />)}</RequireAuth>,
+      },
+      {
+        path: 'auctions/:id',
+        element: withSuspense(<AuctionDetailPage />),
       },
       {
         path: 'favourites',

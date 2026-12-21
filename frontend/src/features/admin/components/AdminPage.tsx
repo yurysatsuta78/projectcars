@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { CarFront, Layers, MapPin, Shield, Users } from 'lucide-react';
+import { CarFront, Gavel, Layers, MapPin, Shield, Users } from 'lucide-react';
 import { Tabs } from '@/shared/ui';
 import { AdminCarsTab } from '@/features/admin/components/AdminCarsTab';
 import { AdminLocationsTab } from '@/features/admin/components/AdminLocationsTab';
 import { AdminUsersTab } from '@/features/admin/components/AdminUsersTab';
 import { AdminVehiclesTab } from '@/features/admin/components/AdminVehiclesTab';
+import { AdminAuctionsTab } from '@/features/auctions/components/AdminAuctionsTab';
 
-type AdminTab = 'cars' | 'vehicles' | 'locations' | 'users';
+type AdminTab = 'cars' | 'auctions' | 'vehicles' | 'locations' | 'users';
 
 export function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('cars');
@@ -31,6 +32,7 @@ export function AdminPage() {
         onChange={setTab}
         options={[
           { value: 'cars', label: 'Объявления', icon: <CarFront className="h-4 w-4" /> },
+          { value: 'auctions', label: 'Аукционы', icon: <Gavel className="h-4 w-4" /> },
           { value: 'vehicles', label: 'Авто-каталог', icon: <Layers className="h-4 w-4" /> },
           { value: 'locations', label: 'Локации', icon: <MapPin className="h-4 w-4" /> },
           { value: 'users', label: 'Пользователи', icon: <Users className="h-4 w-4" /> },
@@ -39,6 +41,7 @@ export function AdminPage() {
 
       <div>
         {tab === 'cars' && <AdminCarsTab />}
+        {tab === 'auctions' && <AdminAuctionsTab />}
         {tab === 'vehicles' && <AdminVehiclesTab />}
         {tab === 'locations' && <AdminLocationsTab />}
         {tab === 'users' && <AdminUsersTab />}

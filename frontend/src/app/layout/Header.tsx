@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  Gavel,
   Heart,
   LayoutGrid,
   LogOut,
@@ -62,6 +63,15 @@ export function Header() {
             <nav className="hidden items-center gap-2 md:flex" aria-label="Основная навигация">
               <NavLink to="/" end className={navLinkClass}>
                 Каталог
+              </NavLink>
+              <NavLink
+                to="/auctions"
+                className={navLinkClass}
+                onMouseEnter={() => prefetchRoute('auctions')}
+                onFocus={() => prefetchRoute('auctions')}
+              >
+                <Gavel className="h-3.5 w-3.5 text-gold-400" />
+                Аукцион
               </NavLink>
               {isAuthenticated && (
                 <NavLink
@@ -188,6 +198,15 @@ export function Header() {
           >
             <LayoutGrid className="h-4 w-4 text-gold-400" />
             Каталог автомобилей
+          </NavLink>
+
+          <NavLink
+            to="/auctions"
+            onClick={() => setMobileMenuOpen(false)}
+            className={mobileLinkClass}
+          >
+            <Gavel className="h-4 w-4 text-gold-400" />
+            Автоаукцион
           </NavLink>
 
           <NavLink

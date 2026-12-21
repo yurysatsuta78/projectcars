@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { CarFront, KeyRound, User } from 'lucide-react';
+import { CarFront, KeyRound, User, Wallet } from 'lucide-react';
 import { formatPhoneDisplay } from '@/shared/lib/formatters';
 import { Badge, Card, Tabs } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { ChangePasswordTab } from '@/features/profile/components/ChangePasswordTab';
 import { MyCarsTab } from '@/features/profile/components/MyCarsTab';
 import { ProfileDetailsTab } from '@/features/profile/components/ProfileDetailsTab';
+import { WalletAndAuctionsTab } from '@/features/billing/components/WalletAndAuctionsTab';
 
-type ProfileTab = 'cars' | 'details' | 'security';
+type ProfileTab = 'cars' | 'wallet' | 'details' | 'security';
 
 export function ProfilePage() {
   const { user, isAdmin } = useAuth();
@@ -38,6 +39,7 @@ export function ProfilePage() {
         onChange={setActiveTab}
         options={[
           { value: 'cars', label: 'Мои объявления', icon: <CarFront className="h-4 w-4" /> },
+          { value: 'wallet', label: 'Кошелёк и аукционы', icon: <Wallet className="h-4 w-4" /> },
           { value: 'details', label: 'Профиль', icon: <User className="h-4 w-4" /> },
           { value: 'security', label: 'Безопасность', icon: <KeyRound className="h-4 w-4" /> },
         ]}
@@ -45,6 +47,7 @@ export function ProfilePage() {
 
       <div>
         {activeTab === 'cars' && <MyCarsTab />}
+        {activeTab === 'wallet' && <WalletAndAuctionsTab />}
         {activeTab === 'details' && <ProfileDetailsTab />}
         {activeTab === 'security' && <ChangePasswordTab />}
       </div>
