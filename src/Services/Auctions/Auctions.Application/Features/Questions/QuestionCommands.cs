@@ -50,6 +50,7 @@ public sealed class AskQuestionCommandHandler(
 
         var nowUtc = DateTime.UtcNow;
         var question = lot.AddQuestion(request.AuthorId, request.QuestionText, nowUtc);
+        await lotRepository.AddQuestionAsync(question, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var author = await referenceRepository.GetUserAsync(request.AuthorId, cancellationToken);

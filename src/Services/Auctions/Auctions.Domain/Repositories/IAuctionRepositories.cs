@@ -35,6 +35,9 @@ public interface IAuctionLotRepository
     Task<IReadOnlyList<AuctionLot>> GetExpiredConfirmationsAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AuctionLot>> GetLotsWithExpiredVinPlatesAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
     Task AddAsync(AuctionLot lot, CancellationToken cancellationToken = default);
+    Task AddBidAsync(Bid bid, CancellationToken cancellationToken = default);
+    Task AddQuestionAsync(LotQuestion question, CancellationToken cancellationToken = default);
+    Task AddDisputeAsync(AuctionDispute dispute, CancellationToken cancellationToken = default);
 }
 
 public interface IBidderLotDepositRepository

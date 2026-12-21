@@ -197,6 +197,15 @@ public sealed class AuctionLotRepository(AuctionsDbContext dbContext) : IAuction
 
     public async Task AddAsync(AuctionLot lot, CancellationToken cancellationToken = default) =>
         await dbContext.AuctionLots.AddAsync(lot, cancellationToken);
+
+    public async Task AddBidAsync(Bid bid, CancellationToken cancellationToken = default) =>
+        await dbContext.Bids.AddAsync(bid, cancellationToken);
+
+    public async Task AddQuestionAsync(LotQuestion question, CancellationToken cancellationToken = default) =>
+        await dbContext.LotQuestions.AddAsync(question, cancellationToken);
+
+    public async Task AddDisputeAsync(AuctionDispute dispute, CancellationToken cancellationToken = default) =>
+        await dbContext.AuctionDisputes.AddAsync(dispute, cancellationToken);
 }
 
 public sealed class BidderLotDepositRepository(AuctionsDbContext dbContext) : IBidderLotDepositRepository

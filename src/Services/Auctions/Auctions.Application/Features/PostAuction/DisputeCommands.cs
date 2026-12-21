@@ -76,6 +76,7 @@ public sealed class OpenDisputeCommandHandler(
             return disputeResult.Error;
         }
 
+        await lotRepository.AddDisputeAsync(disputeResult.Value, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await realtimeNotifier.NotifyLotStatusChangedAsync(

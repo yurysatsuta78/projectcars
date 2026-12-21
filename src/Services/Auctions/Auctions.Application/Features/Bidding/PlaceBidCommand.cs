@@ -72,6 +72,7 @@ public sealed class PlaceBidCommandHandler(
             }
 
             var (bid, antiSniping) = placeResult.Value;
+            await lotRepository.AddBidAsync(bid, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             await realtimeNotifier.NotifyBidPlacedAsync(
@@ -113,6 +114,7 @@ public sealed class PlaceBidCommandHandler(
         }
 
         var pendingBid = pendingResult.Value;
+        await lotRepository.AddBidAsync(pendingBid, cancellationToken);
 
         await eventPublisher.PublishAsync(
             new FreezeDepositRequestedEvent(
