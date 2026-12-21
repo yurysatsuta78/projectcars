@@ -145,38 +145,25 @@ export function AuctionsPage() {
   }
 
   const auctionSpecificControls = (
-    <>
-      <div className="space-y-3 border-t border-white/8 pt-4">
-        <span className="block text-xs font-semibold tracking-wide text-zinc-400">Условия торгов</span>
-        <Checkbox
-          label="Без резервной цены"
-          checked={noReserveOnly}
-          onChange={(e) => {
-            setNoReserveOnly(e.target.checked);
-            setPage(1);
-          }}
-        />
-        <Checkbox
-          label="VIN подтверждён"
-          checked={vinVerifiedOnly}
-          onChange={(e) => {
-            setVinVerifiedOnly(e.target.checked);
-            setPage(1);
-          }}
-        />
-      </div>
-
-      <div className="border-t border-white/8 pt-4">
-        <Link to="/auctions/new" className="block">
-          <Button variant="primary" size="sm" className="w-full" leftIcon={<PlusCircle className="h-4 w-4" />}>
-            Выставить авто на аукцион
-          </Button>
-        </Link>
-        <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
-          Премодерация, антиснайпинг +2 мин. и возвратный холд $50 на карте.
-        </p>
-      </div>
-    </>
+    <div className="space-y-3 border-t border-white/8 pt-4">
+      <span className="block text-xs font-semibold tracking-wide text-zinc-400">Условия торгов</span>
+      <Checkbox
+        label="Без резервной цены"
+        checked={noReserveOnly}
+        onChange={(e) => {
+          setNoReserveOnly(e.target.checked);
+          setPage(1);
+        }}
+      />
+      <Checkbox
+        label="VIN подтверждён"
+        checked={vinVerifiedOnly}
+        onChange={(e) => {
+          setVinVerifiedOnly(e.target.checked);
+          setPage(1);
+        }}
+      />
+    </div>
   );
 
   return (
@@ -304,6 +291,16 @@ export function AuctionsPage() {
                   className="h-9 rounded-lg text-xs"
                 />
               </div>
+              <Link to="/auctions/new" className="shrink-0">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="h-9 whitespace-nowrap"
+                  leftIcon={<PlusCircle className="h-3.5 w-3.5" />}
+                >
+                  Выставить авто
+                </Button>
+              </Link>
             </div>
           </div>
 
