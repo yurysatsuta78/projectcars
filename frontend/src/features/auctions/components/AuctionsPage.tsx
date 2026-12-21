@@ -6,17 +6,17 @@ import {
   CheckCircle2,
   Flame,
   Gavel,
-  PlusCircle,
+  ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
 import { DEFAULT_CAR_OPTIONS, type CarOptionKey } from '@/shared/config/carConstants';
+import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/config/themeContext';
 import { formatNumber } from '@/shared/lib/formatters';
 import {
   Button,
   Card,
   CarCardSkeleton,
-  Checkbox,
   Drawer,
   EmptyState,
   Pagination,
@@ -144,28 +144,6 @@ export function AuctionsPage() {
     setPage(1);
   }
 
-  const auctionSpecificControls = (
-    <div className="space-y-3 border-t border-white/8 pt-4">
-      <span className="block text-xs font-semibold tracking-wide text-zinc-400">Условия торгов</span>
-      <Checkbox
-        label="Без резервной цены"
-        checked={noReserveOnly}
-        onChange={(e) => {
-          setNoReserveOnly(e.target.checked);
-          setPage(1);
-        }}
-      />
-      <Checkbox
-        label="VIN подтверждён"
-        checked={vinVerifiedOnly}
-        onChange={(e) => {
-          setVinVerifiedOnly(e.target.checked);
-          setPage(1);
-        }}
-      />
-    </div>
-  );
-
   return (
     <div className="[overflow-anchor:none]">
       {/* Hero matching CatalogHero 1:1 — nothing overlaps the car photo */}
@@ -246,29 +224,65 @@ export function AuctionsPage() {
       {/* 12-column CatalogPage layout: sticky left filters + clean unboxed toolbar & grid */}
       <div className="mt-3 grid grid-cols-1 gap-6 sm:mt-4 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
-          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-4 overflow-y-auto overscroll-contain p-4">
+          <Card className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain p-4">
             <CarFiltersPanel
               criteria={criteria}
               onChange={handleCriteriaChange}
               onReset={handleResetFilters}
               activeCount={activeFiltersCount}
             />
-            {auctionSpecificControls}
           </Card>
         </aside>
 
         <section className="space-y-4 lg:col-span-9">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <Tabs
-              layoutId="auction-feed-tabs"
-              value={tab}
-              onChange={handleTabChange}
-              options={[
-                { value: 'active', label: 'Активные', icon: <Flame className="h-4 w-4" /> },
-                { value: 'scheduled', label: 'Скоро', icon: <CalendarClock className="h-4 w-4" /> },
-                { value: 'completed', label: 'Завершённые', icon: <CheckCircle2 className="h-4 w-4" /> },
-              ]}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs
+                layoutId="auction-feed-tabs"
+                value={tab}
+                onChange={handleTabChange}
+                options={[
+                  { value: 'active', label: 'Активные', icon: <Flame className="h-4 w-4" /> },
+                  { value: 'scheduled', label: 'Скоро', icon: <CalendarClock className="h-4 w-4" /> },
+                  { value: 'completed', label: 'Завершённые', icon: <CheckCircle2 className="h-4 w-4" /> },
+                ]}
+              />
+
+              <button
+                type="button"
+                aria-pressed={noReserveOnly}
+                onClick={() => {
+                  setNoReserveOnly((prev) => !prev);
+                  setPage(1);
+                }}
+                className={cn(
+                  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
+                  noReserveOnly
+                    ? 'border-ember-500/80 bg-ember-500/15 text-gold-200'
+                    : 'border-white/10 bg-obsidian-900/80 text-zinc-400 hover:border-white/20 hover:text-zinc-200',
+                )}
+              >
+                Без резерва
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={vinVerifiedOnly}
+                onClick={() => {
+                  setVinVerifiedOnly((prev) => !prev);
+                  setPage(1);
+                }}
+                className={cn(
+                  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
+                  vinVerifiedOnly
+                    ? 'border-ember-500/80 bg-ember-500/15 text-gold-200'
+                    : 'border-white/10 bg-obsidian-900/80 text-zinc-400 hover:border-white/20 hover:text-zinc-200',
+                )}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                VIN
+              </button>
+            </div>
 
             <div className="flex items-center gap-2 sm:justify-end">
               <Button
@@ -289,16 +303,6 @@ export function AuctionsPage() {
                   className="h-9 rounded-lg text-xs"
                 />
               </div>
-              <Link to="/auctions/new" className="shrink-0">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="h-9 whitespace-nowrap"
-                  leftIcon={<PlusCircle className="h-3.5 w-3.5" />}
-                >
-                  Выставить авто
-                </Button>
-              </Link>
             </div>
           </div>
 
@@ -370,15 +374,12 @@ export function AuctionsPage() {
           </Button>
         }
       >
-        <div className="space-y-4">
-          <CarFiltersPanel
-            criteria={criteria}
-            onChange={handleCriteriaChange}
-            onReset={handleResetFilters}
-            activeCount={activeFiltersCount}
-          />
-          {auctionSpecificControls}
-        </div>
+        <CarFiltersPanel
+          criteria={criteria}
+          onChange={handleCriteriaChange}
+          onReset={handleResetFilters}
+          activeCount={activeFiltersCount}
+        />
       </Drawer>
     </div>
   );

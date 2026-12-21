@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Gavel,
   Heart,
@@ -20,8 +20,10 @@ import { prefetchRoute } from '@/app/routePrefetch';
 export function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
+  const isAuctionsSection = location.pathname.startsWith('/auctions');
 
   async function handleLogout() {
     await logout();
@@ -102,13 +104,17 @@ export function Header() {
             <CurrencySwitcher />
 
             <Link
-              to="/cars/new"
-              onMouseEnter={() => prefetchRoute('createCar')}
-              onFocus={() => prefetchRoute('createCar')}
+              to={isAuctionsSection ? '/auctions/new' : '/cars/new'}
+              onMouseEnter={() => prefetchRoute(isAuctionsSection ? 'createAuction' : 'createCar')}
+              onFocus={() => prefetchRoute(isAuctionsSection ? 'createAuction' : 'createCar')}
             >
               <Button size="sm" leftIcon={<PlusCircle className="h-3.5 w-3.5" />}>
-                <span className="hidden xl:inline">Подать объявление</span>
-                <span className="xl:hidden">Подать</span>
+                <span className="hidden xl:inline">
+                  {isAuctionsSection ? 'Выставить на аукцион' : 'Подать объявление'}
+                </span>
+                <span className="xl:hidden">
+                  {isAuctionsSection ? 'Выставить' : 'Подать'}
+                </span>
               </Button>
             </Link>
 
@@ -212,12 +218,12 @@ export function Header() {
           </NavLink>
 
           <NavLink
-            to="/cars/new"
+            to={isAuctionsSection ? '/auctions/new' : '/cars/new'}
             onClick={() => setMobileMenuOpen(false)}
             className={mobileLinkClass}
           >
             <PlusCircle className="h-4 w-4 text-ember-400" />
-            Подать объявление
+            {isAuctionsSection ? 'Выставить на аукцион' : 'Подать объявление'}
           </NavLink>
 
           {isAuthenticated && (
