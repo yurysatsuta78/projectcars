@@ -24,6 +24,11 @@ export default defineConfig({
         target: apiProxyTarget,
         changeOrigin: true,
       },
+      '/hubs': {
+        target: apiProxyTarget,
+        changeOrigin: true,
+        ws: true,
+      },
       '/minio': {
         target: minioProxyTarget,
         changeOrigin: true,

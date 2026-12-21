@@ -49,10 +49,18 @@ public static class JwtAuthExtensions
                     {
                         var authHeader = context.Request.Headers.Authorization.ToString();
                         if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
-                            string.IsNullOrEmpty(context.Token) &&
-                            context.Request.Cookies.TryGetValue(AccessTokenCookieName, out var cookieToken))
+                            string.IsNullOrEmpty(context.Token))
                         {
-                            context.Token = cookieToken;
+                            var accessToken = context.Request.Query["access_token"];
+                            if (!string.IsNullOrEmpty(accessToken) &&
+                                context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                            {
+                                context.Token = accessToken;
+                            }
+                            else if (context.Request.Cookies.TryGetValue(AccessTokenCookieName, out var cookieToken))
+                            {
+                                context.Token = cookieToken;
+                            }
                         }
 
                         return Task.CompletedTask;

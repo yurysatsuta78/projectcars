@@ -104,6 +104,8 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/openapi/identity/v1.json", "Identity API v1");
         options.SwaggerEndpoint("/openapi/catalog/v1.json", "Catalog API v1");
         options.SwaggerEndpoint("/openapi/listings/v1.json", "Listings API v1");
+        options.SwaggerEndpoint("/openapi/billing/v1.json", "Billing API v1");
+        options.SwaggerEndpoint("/openapi/auctions/v1.json", "Auctions API v1");
     });
 
     app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
