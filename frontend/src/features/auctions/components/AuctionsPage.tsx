@@ -230,23 +230,21 @@ export function AuctionsPage() {
       </div>
 
       {/* Quick brand / model / generation picker matching CatalogPage */}
-      <div className="pb-5 sm:pb-6">
-        <QuickVehicleSelector
-          selectedBrandId={criteria.brandId}
-          selectedModelId={criteria.modelId}
-          selectedGenerationId={criteria.generationId}
-          onSelectBrand={(brandId) =>
-            handleCriteriaChange({ brandId, modelId: undefined, generationId: undefined })
-          }
-          onSelectModel={(modelId) =>
-            handleCriteriaChange({ modelId, generationId: undefined })
-          }
-          onSelectGeneration={(generationId) => handleCriteriaChange({ generationId })}
-        />
-      </div>
+      <QuickVehicleSelector
+        selectedBrandId={criteria.brandId}
+        selectedModelId={criteria.modelId}
+        selectedGenerationId={criteria.generationId}
+        onSelectBrand={(brandId) =>
+          handleCriteriaChange({ brandId, modelId: undefined, generationId: undefined })
+        }
+        onSelectModel={(modelId) =>
+          handleCriteriaChange({ modelId, generationId: undefined })
+        }
+        onSelectGeneration={(generationId) => handleCriteriaChange({ generationId })}
+      />
 
       {/* 12-column CatalogPage layout: sticky left filters + clean unboxed toolbar & grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="mt-3 grid grid-cols-1 gap-6 sm:mt-4 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
           <Card className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-4 overflow-y-auto overscroll-contain p-4">
             <CarFiltersPanel
