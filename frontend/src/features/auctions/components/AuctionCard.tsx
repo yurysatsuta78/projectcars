@@ -78,9 +78,9 @@ export const AuctionCard = memo(function AuctionCard({
 
           {lot.isVinVerified && (
             <div className="absolute top-2.5 right-2.5">
-              <Badge variant="default" className="bg-obsidian-950/85">
-                <ShieldCheck className="h-3 w-3 text-gold-400" />
-                VIN
+              <Badge variant="default" className="bg-obsidian-950/85 py-1 leading-none">
+                <ShieldCheck className="h-3 w-3 shrink-0 text-gold-400" />
+                <span className="leading-none">VIN</span>
               </Badge>
             </div>
           )}

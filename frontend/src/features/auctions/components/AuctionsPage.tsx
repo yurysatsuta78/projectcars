@@ -320,8 +320,8 @@ export function AuctionsPage() {
                     : 'border-white/10 bg-obsidian-900/80 text-zinc-400 hover:border-white/20 hover:text-zinc-200',
                 )}
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                VIN
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <span className="leading-none">VIN</span>
               </button>
             </div>
 
