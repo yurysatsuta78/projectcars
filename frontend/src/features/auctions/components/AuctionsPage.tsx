@@ -184,7 +184,7 @@ export function AuctionsPage() {
             />
           </div>
 
-          <div className="relative z-10 flex min-h-[116px] flex-col justify-center gap-1.5 px-4 py-3.5 sm:min-h-[156px] sm:gap-2.5 sm:px-7 sm:py-5 lg:min-h-[184px] lg:max-w-[54%] lg:py-6">
+          <div className="relative z-10 flex min-h-[136px] flex-col justify-center gap-1.5 px-4 py-3.5 sm:min-h-[172px] sm:gap-2.5 sm:px-7 sm:py-5 lg:min-h-[204px] lg:max-w-[54%] lg:py-6">
             <div className="hidden w-fit items-center gap-2 rounded-full border border-white/10 bg-obsidian-950/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
               <span>{formatNumber(totalFound)} лотов в разделе</span>
