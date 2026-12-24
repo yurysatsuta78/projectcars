@@ -59,7 +59,12 @@ export const AuctionCard = memo(function AuctionCard({
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian-950/90 to-transparent" />
 
-          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+          <div
+            className={cn(
+              'absolute top-2.5 left-2.5 flex flex-wrap gap-1.5',
+              lot.isVinVerified && 'max-w-[calc(100%-74px)]',
+            )}
+          >
             {(showStatusBadge || lot.status !== 'Active') && (
               <Badge variant={statusMeta.variant} className="bg-obsidian-950/85">
                 {statusMeta.label}

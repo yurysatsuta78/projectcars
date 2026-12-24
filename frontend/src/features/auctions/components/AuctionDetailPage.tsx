@@ -428,6 +428,42 @@ export function AuctionDetailPage() {
                   )}
                 </div>
               )}
+
+              {lot.isCurrentUserSeller && lot.status === 'PendingSellerDeposit' && (
+                <div className="mt-4 space-y-2.5 rounded-xl border border-gold-400/25 bg-gold-400/5 p-3.5">
+                  <p className="text-xs leading-relaxed text-zinc-300">
+                    Чтобы заявка поступила на модерацию, завершите возвратный холд задатка{' '}
+                    <strong className="text-gold-300">${formatNumber(lot.depositAmount)}</strong> на карте.
+                  </p>
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    isLoading={createSessionMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        const session = await createSessionMutation.mutateAsync({
+                          lotId: lot.id,
+                          role: 2,
+                        });
+                        if (!session.alreadyAuthorized && session.checkoutUrl) {
+                          navigate(
+                            `${session.checkoutUrl}?returnTo=${encodeURIComponent(`/auctions/${lot.id}`)}`,
+                          );
+                        } else {
+                          toast.info('Задаток уже заморожен — обновляем статус лота...');
+                        }
+                      } catch (err) {
+                        toast.error(
+                          'Не удалось открыть оплату',
+                          err instanceof ApiError ? err.message : undefined,
+                        );
+                      }
+                    }}
+                  >
+                    Оплатить задаток ${formatNumber(lot.depositAmount)}
+                  </Button>
+                </div>
+              )}
             </Card>
 
             <Card className="p-5">

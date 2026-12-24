@@ -30,10 +30,11 @@ export function useAuctionHub({ lotId, joinFeed = false }: UseAuctionHubOptions)
     const connection = new HubConnectionBuilder()
       .withUrl('/hubs/auctions', { withCredentials: true })
       .withAutomaticReconnect([0, 2000, 5000, 10000])
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(LogLevel.Error)
       .build();
 
     let isMounted = true;
+    let started = false;
 
     async function subscribeGroups() {
       if (connection.state !== HubConnectionState.Connected) return;
@@ -125,20 +126,30 @@ export function useAuctionHub({ lotId, joinFeed = false }: UseAuctionHubOptions)
       if (isMounted) setConnected(false);
     });
 
-    connection
-      .start()
-      .then(() => {
-        if (!isMounted) return;
-        setConnected(true);
-        void subscribeGroups();
-      })
-      .catch(() => {
-        if (isMounted) setConnected(false);
-      });
+    const startTimer = window.setTimeout(() => {
+      if (!isMounted) return;
+      started = true;
+      connection
+        .start()
+        .then(() => {
+          if (!isMounted) {
+            void connection.stop();
+            return;
+          }
+          setConnected(true);
+          void subscribeGroups();
+        })
+        .catch(() => {
+          if (isMounted) setConnected(false);
+        });
+    }, 0);
 
     return () => {
       isMounted = false;
-      void connection.stop();
+      window.clearTimeout(startTimer);
+      if (started) {
+        void connection.stop();
+      }
     };
   }, [lotId, joinFeed, queryClient, toast]);
 
