@@ -124,7 +124,7 @@ export function AuctionsPage() {
   );
 
   const lotsQuery = useAuctionLots(filter);
-  const totalLotsQuery = useAuctionLots({ tab: 'all', page: 1, pageSize: 1 });
+  const totalLotsQuery = useAuctionLots({ tab: 'public', page: 1, pageSize: 1 });
 
   const totalFound = lotsQuery.data?.totalCount ?? 0;
   const totalAllLots = totalLotsQuery.data?.totalCount;

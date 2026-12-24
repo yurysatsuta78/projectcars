@@ -248,7 +248,7 @@ export interface LotStatusChangedNotification {
 export type AuctionFeedTab = 'active' | 'scheduled' | 'completed';
 
 export interface AuctionLotsFilter {
-  tab?: AuctionFeedTab | 'all' | 'pending_moderation' | 'disputed';
+  tab?: AuctionFeedTab | 'public' | 'all' | 'pending_moderation' | 'disputed';
   brandId?: string;
   modelId?: string;
   generationId?: string;

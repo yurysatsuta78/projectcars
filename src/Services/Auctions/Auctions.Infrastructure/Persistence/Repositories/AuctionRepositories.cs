@@ -55,6 +55,10 @@ public sealed class AuctionLotRepository(AuctionsDbContext dbContext) : IAuction
                     l.Status == AuctionStatus.CancelledByBuyer ||
                     l.Status == AuctionStatus.CancelledBySeller ||
                     l.Status == AuctionStatus.Disputed),
+                "public" => query.Where(l =>
+                    l.Status != AuctionStatus.PendingSellerDeposit &&
+                    l.Status != AuctionStatus.PendingModeration &&
+                    l.Status != AuctionStatus.Rejected),
                 "pending_moderation" => query.Where(l => l.Status == AuctionStatus.PendingModeration),
                 "disputed" => query.Where(l => l.Status == AuctionStatus.Disputed),
                 _ => query
