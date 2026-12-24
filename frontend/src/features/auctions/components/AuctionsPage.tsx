@@ -34,6 +34,16 @@ import type { AuctionFeedTab, AuctionLotsFilter } from '@/features/auctions/type
 const CAR_OPTION_KEYS = Object.keys(DEFAULT_CAR_OPTIONS) as CarOptionKey[];
 const BRAND_SCROLL_DURATION_MS = 240;
 
+function formatActiveLotsBadge(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${formatNumber(count)} активный лот`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${formatNumber(count)} активных лота`;
+  }
+  return `${formatNumber(count)} активных лотов`;
+}
+
 function smoothScrollToTop(durationMs = BRAND_SCROLL_DURATION_MS) {
   const startY = window.scrollY;
   if (startY <= 0) return;
@@ -124,10 +134,10 @@ export function AuctionsPage() {
   );
 
   const lotsQuery = useAuctionLots(filter);
-  const totalLotsQuery = useAuctionLots({ tab: 'public', page: 1, pageSize: 1 });
+  const activeLotsCountQuery = useAuctionLots({ tab: 'active', page: 1, pageSize: 1 });
 
   const totalFound = lotsQuery.data?.totalCount ?? 0;
-  const totalAllLots = totalLotsQuery.data?.totalCount;
+  const totalActiveLots = activeLotsCountQuery.data?.totalCount;
   const lots = lotsQuery.data?.items ?? [];
   const lotsListKey = lots.map((l) => l.id).join(',');
 
@@ -221,10 +231,10 @@ export function AuctionsPage() {
                 </div>
 
                 <div className="relative z-10 flex min-h-[136px] flex-col justify-start gap-1.5 px-4 py-3.5 sm:min-h-[172px] sm:gap-2.5 sm:px-7 sm:py-5 lg:min-h-[204px] lg:max-w-[54%] lg:py-6">
-                  {totalAllLots !== undefined && (
+                  {totalActiveLots !== undefined && (
                     <div className="hidden w-fit items-center gap-2 rounded-full border border-white/10 bg-obsidian-950/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 sm:inline-flex">
                       <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
-                      <span>{formatNumber(totalAllLots)} лотов на аукционе</span>
+                      <span>{formatActiveLotsBadge(totalActiveLots)}</span>
                     </div>
                   )}
 
